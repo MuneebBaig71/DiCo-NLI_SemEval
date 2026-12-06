@@ -49,7 +49,7 @@
 \maketitle
 
 \begin{abstract}
-DiCo-NLI asks for one of four fine-grained inference labels for an ordered pair of short phrases, and for labels that stay coherent when the pair is reversed. We study three questions on the English track: which encoder choices improve classification and directional consistency, whether pair-level constraints in training and decoding help, and what errors remain. Across three seeds and a paired cluster bootstrap, the choice of starting checkpoint is the only model change with a significant effect. DeBERTa-v3 beats RoBERTa by 6.3 weighted-F1 points (W-F1), and a DeBERTa-v3 checkpoint already fine-tuned on NLI data adds a further 2.2 W-F1 and 2.6 HardCons. We find no significant evidence that a large NLI-pretrained model, a reversal-consistency loss, joint pair decoding or cross-backbone ensembling improves on these. We separate decoding constraints that follow from the task's reversal rule from rules that exploit a construction property of the released data (rows with a reversed partner are never \Neg); the latter give the largest gain, about 9 W-F1 points, and are reported separately because they may not hold on the test set. Our final system, chosen by a validation-only rule, reaches 0.939 W-F1 and 0.928 HardCons on dev (0.889 W-F1 without the single-row rule). All 20 pairs it still gets wrong are \Eq{} versus entailment decisions; we describe their plausible causes qualitatively and flag 4 gold labels as potentially ambiguous.
+DiCo-NLI asks for one of four fine-grained inference labels for an ordered pair of short phrases, and for labels that stay coherent when the pair is reversed. We study three questions on the English track: which encoder choices improve classification and directional consistency, whether pair-level constraints in training and decoding help, and what errors remain. Across three seeds and a paired cluster bootstrap, the choice of starting checkpoint is the only model change with a significant effect. DeBERTa-v3 beats RoBERTa by 6.3 weighted-F1 points (W-F1), and a DeBERTa-v3 checkpoint already fine-tuned on NLI data adds a further 2.2 W-F1 and 2.6 HardCons. A frozen-encoder probe shows the NLI advantage is already in the representation before fine-tuning (+8.3 W-F1). We find no significant evidence that a large NLI-pretrained model, a reversal-consistency loss, joint pair decoding or cross-backbone ensembling improves on these. We separate decoding constraints that follow from the task's reversal rule from rules that exploit a construction property of the released data (rows with a reversed partner are never \Neg); the latter give the largest gain, about 9 W-F1 points, and are reported separately because they may not hold on the test set. Our final system, chosen by a validation-only rule, reaches 0.939 W-F1 and 0.928 HardCons on dev (0.889 W-F1 without the single-row rule). All 20 pairs it still gets wrong are \Eq{} versus entailment decisions; we describe their plausible causes qualitatively and flag 4 gold labels as potentially ambiguous.
 \end{abstract}
 
 \section{Introduction and Research Questions}
@@ -240,6 +240,7 @@ Comparison & $\Delta$W-F1 [95\% CI] & $\Delta$HardCons [95\% CI] \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Encoder (RQ1)}}\\
 A: M1 vs M0, argmax & $+6.3$ [$+3.0$, $+9.7$]$^{*}$ & $+7.9$ [$+3.7$, $+11.9$]$^{*}$ \\
+G: frozen NLI vs generic base & $+8.3$ [$+4.7$, $+11.8$]$^{*}$ & $+9.0$ [$+4.0$, $+13.9$]$^{*}$ \\
 H: E1 vs M3, argmax & $+2.2$ [$+0.3$, $+4.2$]$^{*}$ & $+2.6$ [$+0.3$, $+5.3$]$^{*}$ \\
 H: E1 vs M3, s\_f. & $+0.5$ [$-1.3$, $+2.3$] & $+0.6$ [$-1.6$, $+2.8$] \\
 L: E3 vs E1, argmax & $-1.2$ [$-3.6$, $+1.1$] & $-1.3$ [$-4.3$, $+1.4$] \\
@@ -264,6 +265,31 @@ L: M3+M0 vs M3 ens., s\_f. & $-0.3$ [$-2.4$, $+1.8$] & $-0.4$ [$-2.9$, $+2.0$] \
 Table~\ref{tab:main} gives every system under every decoding rule and Table~\ref{tab:boot} the significance tests. We report measurements here and interpret them in Sections~\ref{sec:analysis} and~\ref{sec:disc}.
 
 \textbf{Encoder (RQ1).} DeBERTa-v3 improves on RoBERTa by 6.3 W-F1 and 7.9 HardCons under argmax, and its seed standard deviation is about four times smaller. The NLI-pretrained base model (E1) is the best single system under every decoding rule. Its argmax gain over M3 (+2.2 W-F1, +2.6 HardCons) is significant; under struct\_full the gain shrinks to +0.5 and is not. E1 also varies more across seeds under argmax (0.015 against 0.004). The large NLI model (E3) is 1.2 W-F1 below E1 under both rules; the 95\% interval includes zero, so we find no significant evidence that scale helps, which is not the same as showing that it does not.
+
+\textbf{Frozen encoders (RQ1, ablation G).} To separate the starting representation from fine-tuning, we freeze each encoder and train the same logistic-regression classifier on its features (Table~\ref{tab:frozen}). Frozen, the NLI-pretrained base encoder beats generic DeBERTa-v3-base by 8.3 W-F1 and 9.0 HardCons under argmax, and by 3.6 W-F1 and 4.3 HardCons under struct\_full; all four intervals exclude zero. For the large encoders the gap is 4.2 W-F1 (significant) and 4.7 HardCons (interval includes zero). After fine-tuning, the corresponding base gap (E1 vs M3) is 2.2 W-F1: fine-tuning closes most of the difference, but not all of it.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}l cc cc@{}}
+\toprule
+& \multicolumn{2}{c}{argmax} & \multicolumn{2}{c}{struct\_full} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Frozen encoder + LR & W-F1 & HardCons & W-F1 & HardCons \\
+\midrule
+DeBERTa-v3-base & 0.695 & 0.682 & 0.864 & 0.838 \\
+NLI-pretrained base & 0.778 & 0.773 & 0.900 & 0.881 \\
+DeBERTa-v3-large & 0.739 & 0.700 & 0.878 & 0.856 \\
+NLI-pretrained large & \textbf{0.781} & 0.747 & \textbf{0.915} & \textbf{0.899} \\
+\midrule
+$\Delta$ NLI $-$ generic, base & $+8.3^{*}$ & $+9.0^{*}$ & $+3.6^{*}$ & $+4.3^{*}$ \\
+$\Delta$ NLI $-$ generic, large & $+4.2^{*}$ & $+4.7$ & $+3.7^{*}$ & $+4.3^{*}$ \\
+\bottomrule
+\end{tabular}
+\caption{Frozen-encoder probe on dev: last-layer first-token and mean-pooled features, standardised, multinomial logistic regression with $C$ chosen on validation. Deterministic, so no seeds. $\Delta$ in points with the paired cluster bootstrap; $^{*}$: 95\% interval excludes 0.}
+\label{tab:frozen}
+\end{table}
 
 \textbf{Pair constraints (RQ2).} We find no significant effect of the consistency loss. Symmetric decoding adds 2.3 HardCons at no cost in W-F1. Joint decoding changes on average 0.3 to 1.3 pairs per run compared with symmetric averaging, and its effect is within $\pm0.4$ points. The structure-aware rules give by far the largest gains: struct\_full adds 9.8 W-F1 for M1, and every \Neg{} row becomes correct.
 
@@ -335,18 +361,19 @@ C & $\lambda=1$ vs $0.5$ (one seed) & The loss weight matters & No improvement &
 D & \Neg{} weight off/on (M2 vs M3) & Weighting raises \Neg{} recall & \Neg{} recall 0.61$\to$0.71, precision 0.64$\to$0.59; W-F1 n.s. & weak \\
 E & Decoding rule & Joint decisions remove one-sided errors; structure decides \Neg & symmetric +2.3 HardCons; struct\_full +9.8 W-F1 & consistent; struct is a shortcut \\
 F & Single seed vs 3-seed ensemble & Averaging reduces seed variance & +1.1 W-F1, +1.3 HardCons & consistent, small \\
+G & Frozen encoder: generic vs NLI-pretrained (linear probe) & NLI pretraining improves the representation itself, before fine-tuning & base: +8.3 W-F1, +9.0 HardCons; large: +4.2 W-F1, +4.7 HardCons (n.s.) & consistent \\
 H & Generic vs NLI-pretrained init (M3 vs E1) & Prior entailment training helps the entailment decision & +2.2 W-F1, +2.6 HardCons under argmax; +0.5 (n.s.) under struct\_full & consistent before structure \\
 K & Symmetric vs joint pair decoding & Exact pair-level decoding beats averaging & 0.3--1.3 pairs changed per run; $\le$0.4 points & no sig.\ effect \\
 L & Base vs large; same- vs cross-backbone ensemble & Capacity and diversity help & E3 $-1.2$ vs E1 (n.s.); cross-backbone 0.0 to +1.2 (n.s.) & no sig.\ effect \\
 \bottomrule
 \end{tabularx}
-\caption{Ablations, their hypotheses and observed results on dev. n.s.: 95\% bootstrap interval includes zero. Planned ablations G (frozen encoder), I (three-class model) and J (selection under the final rule) were not run.}
+\caption{Ablations, their hypotheses and observed results on dev. n.s.: 95\% bootstrap interval includes zero. Planned ablations I (three-class model) and J (selection under the final rule) were not run.}
 \label{tab:ablation}
 \end{table*}
 
 Table~\ref{tab:ablation} restates each hypothesis next to its result.
 
-\textbf{What contributes consistently.} Two model-side changes help under every decoding rule and every metric: the move from RoBERTa to DeBERTa-v3 (A) and NLI pretraining (H). Both act mainly on the \Neg{} boundary. Before structural decoding, E1 makes 37.7 ``false \Neg'' errors per seed (a related pair called \Neg) against 52.3 for M3 (Table~\ref{tab:errtypes}). Symmetric decoding (E) reliably raises HardCons.
+\textbf{What contributes consistently.} Two model-side changes help under every decoding rule and every metric: the move from RoBERTa to DeBERTa-v3 (A) and NLI pretraining (H). The frozen probe (G) shows that the NLI advantage is already present in the representation before fine-tuning. Both act mainly on the \Neg{} boundary. Before structural decoding, E1 makes 37.7 ``false \Neg'' errors per seed (a related pair called \Neg) against 52.3 for M3 (Table~\ref{tab:errtypes}). Symmetric decoding (E) reliably raises HardCons.
 
 \textbf{What contributes weakly or without significant evidence.} \Neg{} weighting (D) trades \Neg{} precision for recall with no significant W-F1 change. Ensembling across seeds (F) gives about one point; for ensembling across backbones (L) we find no significant gain. Joint decoding (K) almost never disagrees with symmetric averaging, because the two orientations' probabilities usually point the same way.
 
@@ -476,13 +503,13 @@ SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
 \section{Discussion and Limitations}
 \label{sec:disc}
 
-\textbf{Strongest finding.} The best model-side change is what the encoder already knows. Moving to DeBERTa-v3 and then to a checkpoint already trained on NLI data are the only changes that are significant without structural decoding, and both reduce the same error: calling related phrases \Neg. For everything we added on top (the consistency loss, \Neg{} weighting, joint decoding, a larger model and cross-backbone ensembles) we find no significant evidence of a gain; small effects below the resolution of three seeds and 383 pair groups cannot be ruled out.
+\textbf{Strongest finding.} The best model-side change is what the encoder already knows. Moving to DeBERTa-v3 and then to a checkpoint already trained on NLI data are the only changes that are significant without structural decoding, and both reduce the same error: calling related phrases \Neg. Two independent pieces of evidence support the NLI result: the fine-tuned comparison (E1 vs M3, +2.2 W-F1) and the frozen probe (+8.3 W-F1 for base encoders), which isolates the representation from fine-tuning. For everything we added on top (the consistency loss, \Neg{} weighting, joint decoding, a larger model and cross-backbone ensembles) we find no significant evidence of a gain; small effects below the resolution of three seeds and 383 pair groups cannot be ruled out.
 
 \textbf{Which choices mattered, and when.} The answer depends on whether the structural rules are used. Without them, the encoder and its pretraining matter most, and symmetric decoding is a free gain in HardCons. With the label shortcut, \Neg{} is decided by rule, the encoders' advantage on the \Neg{} boundary no longer counts, and all DeBERTa systems fall within about 1.5 W-F1 of each other.
 
 \textbf{Negative and unexpected results.} We expected the consistency loss to raise HardCons; we found no significant evidence that it does. The model satisfies it by predicting \Neg{} in both orientations, and directional errors were already rare. We expected the large model to help; we found no significant evidence that it does, and its higher validation score did not carry over to dev. Our hypothesis is that 128 validation pairs are too few to rank models reliably and that the large model fits that split more closely, but we have not tested this.
 
-\textbf{Observed versus hypothesised.} Observed: the error-type counts, the significance tests, the fact that the label shortcut removes all \Neg{} errors, and the length direction of the five S errors. Interpreted: the M and K causes and the ambiguity flags. Hypothesised: that NLI pretraining helps because it has already learned which wording changes break entailment, and that the large model's weakness is a sample-size effect. Neither has been tested directly.
+\textbf{Observed versus hypothesised.} Observed: the error-type counts, the significance tests, the fact that the label shortcut removes all \Neg{} errors, and the length direction of the five S errors. Interpreted: the M and K causes and the ambiguity flags. Hypothesised: that NLI pretraining helps because it has already learned which wording changes break entailment (the frozen probe shows the representation is better, not why), and that the large model's weakness is a sample-size or optimisation effect, which we have not tested directly.
 
 \textbf{Threats to validity.} (1) \emph{Artifact dependence:} the structural rules may not hold on the test set; we will submit with and without them. (2) \emph{Dev reuse:} dev informed our choice of decoding rules and configurations across project stages, so dev scores are optimistic. (3) \emph{Selection:} the final ensemble was chosen on a 128-pair validation split among about 90 candidates; the tie-break rule reads only validation data but was fixed after dev scores had been seen. (4) \emph{Few seeds:} three seeds per system. (5) \emph{Checkpoint selection} uses argmax, not the deployed rule. (6) \emph{Error analysis:} the M and K causes and the ambiguity flags are one reader's judgement, and no cause was tested causally. (7) \emph{Rules:} whether the test file includes \texttt{pair\_id} is not yet known.
 

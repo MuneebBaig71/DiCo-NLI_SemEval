@@ -16,7 +16,7 @@ Dev is never used for training, epoch selection or ensemble selection.
 | E1 | `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` (NLI head replaced by a new 4-way head) | 2e-5 | M3 recipe: consistency loss λ=1, Neg weight 2 | `predictions/E1_nli_base_seed{13,42,87}_{dev,dev_probs,val_probs}.csv` | 200 s |
 | E3 | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` (head replaced) | 1e-5 | M3 recipe | `predictions/E3_nli_large_seed*` | 547 s |
 | E2 | `microsoft/deberta-v3-large` | 1e-5 | M3 recipe | `predictions/E2_large_seed*` (pending) | – |
-| G  | frozen encoders + logistic regression (`11_frozen_probe.py`) | – | – | `predictions/F_*` (pending) | – |
+| G  | frozen encoders + logistic regression (`11_frozen_probe.py`) | – | – | `predictions/F_*` (to upload from Drive) | 35–71 s per encoder |
 
 M0–M3 (RoBERTa, DeBERTa-v3-base variants) are the frozen Assignment 2 runs in `results_a2/`.
 
