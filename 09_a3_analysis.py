@@ -26,7 +26,8 @@ gold = ref.label.to_numpy(); pi = partner_index(ids, part)
 SEEDS = (13, 42, 87)
 SYS = {'M0': 'results_a2/predictions/M0_roberta', 'M1': 'results_a2/predictions/M1_deberta',
        'M3': 'results_a2/predictions/M3_deberta_cons_neg',
-       'E1': 'results_exp/predictions/E1_nli_base', 'E3': 'results_exp/predictions/E3_nli_large'}
+       'E1': 'results_exp/predictions/E1_nli_base', 'E2': 'results_exp/predictions/E2_large',
+       'E3': 'results_exp/predictions/E3_nli_large'}
 def probs(stem): return pd.read_csv(f'{stem}_dev_probs.csv').set_index('instance_id').loc[ids, LABELS].to_numpy()
 P = {(k, s): probs(f'{v}_seed{s}') for k, v in SYS.items() for s in SEEDS}
 def seeds(k, m): return [np.array(decode(P[(k, s)], pi, m)) for s in SEEDS]
@@ -93,6 +94,10 @@ C = [
     ('E3 vs E1 (argmax)', seeds('E3', 'argmax'), seeds('E1', 'argmax')),
     ('E3 vs E1 (struct_full)', seeds('E3', 'struct_full'), seeds('E1', 'struct_full')),
     ('E3 vs M3 (argmax)', seeds('E3', 'argmax'), seeds('M3', 'argmax')),
+    ('E2 vs M3 (argmax)', seeds('E2', 'argmax'), seeds('M3', 'argmax')),
+    ('E2 vs M3 (struct_full)', seeds('E2', 'struct_full'), seeds('M3', 'struct_full')),
+    ('E3 vs E2 (argmax)', seeds('E3', 'argmax'), seeds('E2', 'argmax')),
+    ('E3 vs E2 (struct_full)', seeds('E3', 'struct_full'), seeds('E2', 'struct_full')),
     ('Final ens vs M3 ens (struct_full)', [ens('struct_full', *FINAL)], [ens('struct_full', 'M3')]),
     ('Final ens vs M1 ens (struct_full)', [ens('struct_full', *FINAL)], [ens('struct_full', 'M1')]),
     ('E3+M3 ens vs M3 ens (struct_full)', [ens('struct_full', 'E3', 'M3')], [ens('struct_full', 'M3')]),
@@ -107,7 +112,7 @@ def ci(PL):
     v = np.array([metric_vals(PL, i, w) for i, w in draws])
     return metric_vals(PL), np.percentile(v, [2.5, 97.5], axis=0)
 cis = {}
-for name, PL in [('E1 argmax', seeds('E1', 'argmax')), ('E3 argmax', seeds('E3', 'argmax')),
+for name, PL in [('E1 argmax', seeds('E1', 'argmax')), ('E2 argmax', seeds('E2', 'argmax')), ('E3 argmax', seeds('E3', 'argmax')),
                  ('E1 struct_full', seeds('E1', 'struct_full')), ('E3 struct_full', seeds('E3', 'struct_full')),
                  ('E1 ens struct_full', [ens('struct_full', 'E1')]),
                  ('Final ens struct_full', [ens('struct_full', *FINAL)])]:
@@ -117,7 +122,7 @@ pd.DataFrame(cis).T.to_csv(A / 'bootstrap_cis.csv'); print(pd.DataFrame(cis).T.r
 
 # ---- joint decoding vs symmetric averaging: how often do they disagree?
 dv = []
-for k in ['M0', 'M1', 'M3', 'E1', 'E3']:
+for k in ['M0', 'M1', 'M3', 'E1', 'E2', 'E3']:
     for s in SEEDS:
         a, b = joint(P[(k, s)]), np.array(decode(P[(k, s)], pi, 'struct_full'))
         dv.append(dict(system=k, seed=s, pairs_changed=int(np.sum(a[pa] != b[pa])),
@@ -128,7 +133,7 @@ print(dv.groupby('system')[['pairs_changed', 'hard_joint', 'hard_struct']].mean(
 
 # ---- per-class P/R/F1 (mean over seeds) and final-system confusion matrix
 pr = []
-for k, m in [('M3', 'argmax'), ('E1', 'argmax'), ('E3', 'argmax'), ('E1', 'struct_full')]:
+for k, m in [('M3', 'argmax'), ('E1', 'argmax'), ('E2', 'argmax'), ('E3', 'argmax'), ('E1', 'struct_full')]:
     v = np.mean([precision_recall_fscore_support(gold, p, labels=LABELS, zero_division=0)[:3] for p in seeds(k, m)], 0)
     for li, lab in enumerate(LABELS):
         pr.append(dict(system=k, mode=m, label=lab, precision=v[0][li], recall=v[1][li], f1=v[2][li]))
@@ -148,7 +153,7 @@ def etype(g, p):
     if p == 'EQUIVALENCE': return 'E4 over-equivalence (Fwd/Bwd called Eq)'
     return 'E5 under-equivalence (Eq called Fwd/Bwd)'
 et = []
-for k in ['M0', 'M3', 'E1', 'E3']:
+for k in ['M0', 'M3', 'E1', 'E2', 'E3']:
     c = pd.Series([t for p in seeds(k, 'argmax') for t in map(etype, gold, p) if t]).value_counts() / 3
     et.append(c.rename(k))
 et = pd.concat(et, axis=1).fillna(0).sort_index(); et.loc['total'] = et.sum()
