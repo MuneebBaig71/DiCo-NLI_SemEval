@@ -185,14 +185,14 @@ Loss & $\lambda=1$, $w_{\Neg}=2$ for M3, E1, E3 \\
 Seeds & 13, 42, 87; fp32 \\
 Hardware & Colab NVIDIA T4 (16\,GB) \\
 Software & Python 3.13, PyTorch 2.14.1, Transformers 5.22.1, scikit-learn 1.6.1 \\
-Cost per run & measured: RoBERTa 2.0 min, DeBERTa-base 3.3 min; estimated$^\ddagger$: E1 3.5 min, E3 11 min \\
+Cost per run & RoBERTa 2.0 min; DeBERTa-base 3.3 min; E1 3.3 min; E3 9.1 min (measured, T4) \\
 \bottomrule
 \end{tabularx}
-\caption{Configuration shared by all neural runs. $^\ddagger$From timing printed during the runs, not from saved run logs.}
+\caption{Configuration shared by all neural runs.}
 \label{tab:config}
 \end{table}
 
-\textbf{Protocol.} Table~\ref{tab:config} gives the configuration. No hyperparameter search was run: settings follow earlier stages and common defaults, and $\lambda$ and $w_{\Neg}$ were fixed before training. The validation split is grouped by \texttt{pair\_id}, so a pair and its reverse never straddle it; train and dev share no \texttt{pair\_id}. Dev is never used for training or checkpoint selection. All scores come from the organisers' official scorer, which our local code reproduces exactly, and every number in this paper was recomputed from saved probabilities. The English runs took about 1.5 GPU-hours in total.
+\textbf{Protocol.} Table~\ref{tab:config} gives the configuration. No hyperparameter search was run: settings follow earlier stages and common defaults, and $\lambda$ and $w_{\Neg}$ were fixed before training. The validation split is grouped by \texttt{pair\_id}, so a pair and its reverse never straddle it; train and dev share no \texttt{pair\_id}. Dev is never used for training or checkpoint selection. All scores come from the organisers' official scorer, which our local code reproduces exactly, and every number in this paper was recomputed from saved probabilities. The English fine-tuning runs took about 1.3 GPU-hours in total.
 
 \textbf{Final-system selection.} We searched probability ensembles of all subsets of up to four systems on the validation split, and three six-model ensembles tied at the top: E3 combined with M1, M2 or M3. The tie is broken by a lexicographic rule that reads validation predictions only: (1) validation W-F1 under struct\_full, (2) validation HardCons, (3) validation log-loss of the averaged probabilities, $-\frac1N\sum_i \log \bar p_i(y_i)$, lower being better. The three candidates tie on (1) and (2) (0.987 and 0.984); log-loss is 0.384 for E3+M1, 0.450 for E3+M2 and 0.471 for E3+M3, so E3+M1 is the final system (script \texttt{10\_tiebreak.py}). We note that this rule was fixed after the dev scores of the candidates had been computed, so the selection is validation-based but not blind. An earlier draft used E3+M3 (0.945 W-F1 on dev); we do not report it as our system.
 
@@ -326,7 +326,7 @@ Table~\ref{tab:ablation} restates each hypothesis next to its result.
 
 \textbf{What contributes weakly or without significant evidence.} \Neg{} weighting (D) trades \Neg{} precision for recall with no significant W-F1 change. Ensembling across seeds (F) gives about one point; for ensembling across backbones (L) we find no significant gain. Joint decoding (K) almost never disagrees with symmetric averaging, because the two orientations' probabilities usually point the same way.
 
-\textbf{Point estimates below zero.} The consistency loss (B) has a negative point estimate for argmax HardCons ($-1.2$), with an interval that includes zero. One observed mechanism is consistent with this: the model can satisfy the loss by predicting \Neg{} in both orientations, which is coherent but wrong, and such pairs rise from 14.7 to 21.7 per seed. The large NLI model (L) also has a negative point estimate against the base one. With 2.7k training rows we see no significant benefit from a 435M-parameter encoder over a 184M one. Possible reasons include fine-tuning instability of large models \citep{mosbach2021stability}, the different learning rate, and selection on a small validation split; our data cannot separate these, and without E2 we cannot separate scale from the large model's NLI data either.
+\textbf{Point estimates below zero.} The consistency loss (B) has a negative point estimate for argmax HardCons ($-1.2$), with an interval that includes zero. One observed mechanism is consistent with this: the model can satisfy the loss by predicting \Neg{} in both orientations, which is coherent but wrong, and such pairs rise from 14.7 to 21.7 per seed. The large NLI model (L) also has a negative point estimate against the base one. With 2.7k training rows we see no significant benefit from a 435M-parameter encoder over a 184M one. Possible reasons include fine-tuning instability of large models \citep{mosbach2021stability}, under-training at the lower learning rate (E3's best validation epoch is 5, 5 and 6 of 6, against 2 or 3 for E1), and selection on a small validation split; our data cannot separate these, and without E2 we cannot separate scale from the large model's NLI data either.
 
 \textbf{Interactions.} The structural rules interact with everything else. They decide \Neg{} by rule, so any model improvement that works through the \Neg{} boundary, which is what A, D and H do, shrinks once they are applied: H falls from +2.2 to +0.5 W-F1. Model differences are largest under argmax and smallest under struct\_full (Figure~\ref{fig:bars}).
 
@@ -447,7 +447,7 @@ SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
 
 \textbf{Literature (approximate or non-comparable).} The organisers' pilot reports about 0.75 W-F1 and 0.79 HardCons for a fine-tuned DeBERTa-v3-base \citep{apaolaza2026assessing}. Their data and metrics are closely related, but their protocol differs, so we treat this as approximate. Our M1 (0.821 / 0.839) is higher, but we do not claim an improvement over it. Sentence-level NLI results \citep{bowman2015large,williams2018broad} use different inputs and label sets and are not comparable.
 
-\textbf{Efficiency.} The classical models train in seconds on a CPU. A base encoder costs about 3.5 GPU-minutes per run on a T4 and the large one about 11, three times as much, with no significant gain. The final ensemble needs six forward passes per row, three of them through the large model; the E1 three-seed ensemble needs three base-model passes and scores the same on dev (Table~\ref{tab:main}), so it is the better trade-off if inference cost matters.
+\textbf{Efficiency.} The classical models train in seconds on a CPU. A base encoder costs about 3.3 GPU-minutes per run on a T4 and the large one 9.1, nearly three times as much, with no significant gain. The final ensemble needs six forward passes per row, three of them through the large model; the E1 three-seed ensemble needs three base-model passes and scores the same on dev (Table~\ref{tab:main}), so it is the better trade-off if inference cost matters.
 
 \section{Discussion and Limitations}
 \label{sec:disc}
