@@ -269,7 +269,31 @@ Table~\ref{tab:main} gives every system under every decoding rule and Table~\ref
 
 \textbf{Ensembles.} Averaging three seeds of one system adds about one point (significant for M3). Cross-backbone ensembles differ from the corresponding single-backbone ensembles by at most about one point, and no such difference is significant. The final E3+M1 ensemble scores 0.939 W-F1 and 0.928 HardCons with struct\_full, the same as the E1 ensemble; with struct\_pair, which does not use the single-row rule, it scores 0.889 W-F1; with the directional constraint only (symmetric), 0.855 W-F1 and 0.884 HardCons.
 
-\textbf{Do conclusions hold across seeds and metrics?} The ranking E1 $>$ M3 $\approx$ M1 $\approx$ M2 $>$ M0 holds for W-F1, HardCons and Macro-F1 under every decoding rule. E3 ranks first on validation (0.973 W-F1 for its ensemble, against 0.954 for E1) but below E1 on dev, so the validation split, with only 128 pairs, does not order these two models reliably.
+\textbf{Do conclusions hold across seeds, subsets and metrics?} The ranking E1 $>$ M3 $\approx$ M1 $\approx$ M2 $>$ M0 holds for W-F1, HardCons and Macro-F1 under every decoding rule. Across subsets of dev (Table~\ref{tab:subsets}), E1 is at least as accurate as M3 under argmax in every subset except the single \Neg{} rows, where they tie (0.704 vs 0.708). Its gain is largest on low-overlap pairs (+4.4 points), where paraphrase and entailment cannot be read off shared words, and smallest on high-overlap pairs (+0.3). Long pairs are the hardest subset for every system. E3 versus E1 changes sign across subsets (better on short and long pairs, worse on medium ones), which fits the absence of a significant overall difference. Under struct\_full the subset differences between E1 and M3 also change sign. E3 ranks first on validation (0.973 W-F1 for its ensemble, against 0.954 for E1) but below E1 on dev, so the validation split, with only 128 pairs, does not order these two models reliably.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}l r cccc c@{}}
+\toprule
+& & \multicolumn{4}{c}{argmax} & s\_f. \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-7}
+Subset & $n$ & M0 & M3 & E1 & E3 & Final \\
+\midrule
+paired rows & 554 & .809 & .845 & \textbf{.875} & .863 & .928 \\
+single (\Neg) rows & 106 & .506 & \textbf{.708} & .704 & .695 & 1.00 \\
+short ($\le$5 words) & 312 & .794 & .862 & .885 & \textbf{.891} & .968 \\
+medium (6--7) & 210 & .743 & .837 & \textbf{.860} & .811 & .933 \\
+long ($>$7) & 138 & .710 & .715 & .744 & \textbf{.751} & .884 \\
+low overlap & 250 & .688 & .773 & \textbf{.817} & .796 & .936 \\
+mid overlap & 299 & .778 & .846 & \textbf{.862} & .858 & .953 \\
+high overlap & 111 & .874 & .874 & \textbf{.877} & .868 & .910 \\
+\bottomrule
+\end{tabular}
+\caption{Dev accuracy by subset, seed means. Length is total words in the pair; overlap is word Jaccard in terciles ($\le$0.25, $>$0.50). Final = E3+M1 ensemble with struct\_full.}
+\label{tab:subsets}
+\end{table}
 
 \begin{figure}[!t]
 \centering

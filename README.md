@@ -1,6 +1,45 @@
-# DiCo-NLI (SemEval-2027 Task 2): Assignments 1 and 2
+# DiCo-NLI (SemEval-2027 Task 2): Assignments 1–3
 
 CS-878 Deep Learning, Track 1 (English). Group 1: Muhammad Muneeb Baig, Syed Kamran Ali Shah, Kashaf Ali Haroon.
+
+## Assignment 3: Experiments, Analysis and Research Paper
+
+- **Paper:** `report_a3/main.pdf` (LaTeX `report_a3/main.tex`, BibTeX `report_a3/references.bib`).
+- **Results:** `results_exp/` (new runs and analysis) and `results_a2/` (frozen A2 runs). `results_exp/MANIFEST.md` maps every number in the paper to a file.
+- **Final system:** E3 (NLI-pretrained DeBERTa-v3-large) + M1 (DeBERTa-v3-base) probability ensemble, struct_full decoding, chosen on validation only. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928. Without the dataset-specific structural rules (symmetric decoding): W-F1 0.855, HardCons 0.884.
+- **Training runs on Colab (T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MuneebBaig71/DiCo-NLI_SemEval/blob/main/a3_experiments_colab.ipynb)
+
+### Reproducing the paper
+
+Everything in the paper except the training itself runs on a CPU in a few minutes from the saved probabilities. Run from the repo root, in this order:
+
+| Step | Command | Needs | Output | Time |
+|---|---|---|---|---|
+| 1. Train A2 systems M0–M3 | `a2_colab.ipynb` | T4 GPU | `results_a2/predictions/`, `results_a2/runs/` | ~40 min |
+| 2. Train E1, E3 (and E2) | `a3_experiments_colab.ipynb`, cells 1–3 (and 6) | T4 GPU | `results_exp/predictions/`, `results_exp/runs/` | ~40 min (+30 for E2) |
+| 3. Frozen-encoder probe | cell 5, or `python 11_frozen_probe.py --large` then `python 12_frozen_analysis.py` | T4 GPU | `results_exp/predictions/F_*`, `results_exp/analysis/frozen_probe_*.csv` | ~8 min |
+| 4. Summary over systems and ensembles | `python 08_exp_summary.py results_exp results_a2` | CPU | `results_exp/exp_summary.csv`, `exp_ensembles.csv` | <1 min |
+| 5. Final-system tie-break (validation only) | `python 10_tiebreak.py` | CPU | `results_exp/analysis/tiebreak.csv`; prints `selected: E3+M1` | seconds |
+| 6. Bootstrap, per-class, error types, final errors | `python 09_a3_analysis.py` | CPU | `results_exp/analysis/*.csv`; asserts local metrics equal the official scorer | ~5 min |
+| 7. Subset analysis | `python 13_subgroups.py` | CPU | `results_exp/analysis/subgroups_a3.csv` | seconds |
+| 8. Paper | `cd report_a3 && latexmk -pdf main.tex` | LaTeX | `report_a3/main.pdf` | – |
+
+Steps 1–3 are already done: their outputs are committed, so steps 4–8 can be run directly after cloning.
+
+**Environment.** Training: Colab, Python 3.13, PyTorch 2.14.1, Transformers 5.22.1, scikit-learn 1.6.1, NVIDIA T4 (16 GB), fp32. Analysis: any Python ≥3.10 with `requirements.txt`. If DeBERTa's tokenizer fails with "incompatible Protobuf Gencode/Runtime versions", run notebook cell 4b (`pip install -U protobuf sentencepiece`) and restart the session.
+
+**Data and splits.** `data/` holds the organisers' Track 1–4 files unchanged. The train/dev split is the organisers'. The validation split is made inside `src/train_a2.py` (`group_split`, 10% of train grouped by `pair_id`, seed 2027), so it is identical for every run and needs no extra file.
+
+**Checkpoints.** Model weights are not saved or redistributed (0.7–1.7 GB each); see `results_exp/MANIFEST.md`. All reported numbers are reproducible from the committed probabilities, and the weights by retraining from the public Hugging Face checkpoints.
+
+| A3 file | What it does |
+|---|---|
+| `09_a3_analysis.py` | Paired cluster bootstrap, CIs, joint vs symmetric decoding, per-class P/R/F1, error types, final-system errors |
+| `10_tiebreak.py` | Validation-only tie-break among the tied ensembles |
+| `11_frozen_probe.py`, `12_frozen_analysis.py` | Frozen-encoder probe (generic vs NLI-pretrained DeBERTa-v3) and its bootstrap |
+| `13_subgroups.py` | Accuracy and W-F1 by subset (paired/single rows, length, overlap) |
+| `a3_experiments_colab.ipynb` | Training driver for E1–E3, frozen probe, E2 collapse check |
+
 
 ## Assignment 2: Proposed Approach and Experimental Design
 
@@ -15,8 +54,7 @@ CS-878 Deep Learning, Track 1 (English). Group 1: Muhammad Muneeb Baig, Syed Kam
 | `06_decoding_experiments.py` | Scores every saved run under every decoding rule with the official scorer |
 | `07_a2_analysis.py` | Paired cluster bootstrap CIs, subgroup accuracy, per-class P/R/F1, confusion matrices (`results_a2/analysis/`) |
 | `a2_colab.ipynb` | Training runs (M0-M3, seeds 13/42/87), scoring, Codabench submission file, checkpoint check |
-| `multilingual/` | Pilot for Tracks 2-4 (planned for Assignment 3) |
-| `a3_experiments_colab.ipynb`, `08_exp_summary.py` | English-track experiments planned for Assignment 3 (NLI-pretrained and large encoders); not part of A2 |
+| `multilingual/` | Single-seed pilot for Tracks 2-4 (reported as preliminary in the A3 paper) |
 
 Best tested system (dev, development phase): M3 three-seed ensemble with struct_full decoding, W-F1 0.936, SoftCons 1.0, HardCons 0.924 (Codabench submission 1042178). The struct rules rely on a property of the released train/dev data; see the report.
 
@@ -80,7 +118,9 @@ data/                                 Track 1-4 train/dev CSVs (unchanged from t
 multilingual/                         Multilingual pilot (Tracks 2-4): code and Colab notebook
 evaluation_functions/                 Official scorer (unchanged from the organizers' repo)
 literature/                           Task proposal, pilot paper, BibTeX
-results_v2/                           Final results used in the report
+results_v2/                           Final results used in the A1 report
+results_a2/, results_exp/             A2 runs; A3 runs and analysis
+report_a2/, report_a3/                A2 report; A3 paper
 results/                              First run (1 seed), kept for reference
 report/                               Submitted report, LaTeX source and figures
 ```
