@@ -1,0 +1,41 @@
+instance_id,pair_id,text1,text2,gold,pred,type,partner_gold,partner_pred,p_Eq,p_Fwd,p_Bwd,p_Neg
+dico_phrasis_0000034__en-en__flipped,dico_phrasis_0000034,"Venezuela Government , Opposition Head",Venezuelan opposition leader,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.56,0.425,0.003,0.012
+dico_phrasis_0000034__en-en__original,dico_phrasis_0000034,Venezuelan opposition leader,"Venezuela Government , Opposition Head",Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.436,0.003,0.545,0.016
+dico_phrasis_0000059__en-en__flipped,dico_phrasis_0000059,for costa concordia shipwreck disaster,over Costa Concordia disaster,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.579,0.056,0.006,0.359
+dico_phrasis_0000059__en-en__original,dico_phrasis_0000059,over Costa Concordia disaster,for costa concordia shipwreck disaster,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.545,0.004,0.1,0.352
+dico_phrasis_0000087__en-en__flipped,dico_phrasis_0000087,as national security adviser,as his security adviser,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.225,0.052,0.007,0.716
+dico_phrasis_0000087__en-en__original,dico_phrasis_0000087,as his security adviser,as national security adviser,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.231,0.011,0.02,0.739
+dico_phrasis_0000198__en-en__flipped,dico_phrasis_0000198,a chocolate bar,a candy bar,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.628,0.34,0.002,0.03
+dico_phrasis_0000198__en-en__original,dico_phrasis_0000198,a candy bar,a chocolate bar,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.703,0.002,0.265,0.03
+dico_phrasis_0000375__en-en__flipped,dico_phrasis_0000375,to deliver statement,to speak,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.78,0.207,0.003,0.01
+dico_phrasis_0000375__en-en__original,dico_phrasis_0000375,to speak,to deliver statement,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.86,0.002,0.127,0.011
+dico_phrasis_0000432__en-en__flipped,dico_phrasis_0000432,with a black top and a necklace,with a big necklace,Fwd,Bwd,E3 direction swap (Fwd<->Bwd),Bwd,Fwd,0.005,0.048,0.146,0.801
+dico_phrasis_0000432__en-en__original,dico_phrasis_0000432,with a big necklace,with a black top and a necklace,Bwd,Fwd,E3 direction swap (Fwd<->Bwd),Fwd,Bwd,0.004,0.083,0.015,0.899
+dico_phrasis_0000616__en-en__flipped,dico_phrasis_0000616,The wall-mounted flat-screen TV,of a television screen,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.463,0.118,0.003,0.415
+dico_phrasis_0000616__en-en__original,dico_phrasis_0000616,of a television screen,The wall-mounted flat-screen TV,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.467,0.003,0.007,0.523
+dico_phrasis_0000641__en-en__flipped,dico_phrasis_0000641,In Bhutto Death,over Bhutto murder,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.208,0.005,0.213,0.574
+dico_phrasis_0000641__en-en__original,dico_phrasis_0000641,over Bhutto murder,In Bhutto Death,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.208,0.249,0.005,0.538
+dico_phrasis_0000936__en-en__flipped,dico_phrasis_0000936,fresh presidential election,fresh election for president,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.539,0.001,0.457,0.003
+dico_phrasis_0000936__en-en__original,dico_phrasis_0000936,fresh election for president,fresh presidential election,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.075,0.919,0.002,0.004
+dico_phrasis_0000948__en-en__flipped,dico_phrasis_0000948,over police crackdown,over police violence,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.075,0.721,0.004,0.2
+dico_phrasis_0000948__en-en__original,dico_phrasis_0000948,over police violence,over police crackdown,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.031,0.003,0.376,0.59
+dico_phrasis_0000979__en-en__flipped,dico_phrasis_0000979,after pro-Morsi protest,to pro-Morsi protests,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.079,0.006,0.241,0.674
+dico_phrasis_0000979__en-en__original,dico_phrasis_0000979,to pro-Morsi protests,after pro-Morsi protest,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.142,0.104,0.006,0.749
+dico_phrasis_0000980__en-en__flipped,dico_phrasis_0000980,Bangladesh building collapse,Bangladesh building disaster,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.195,0.792,0.001,0.011
+dico_phrasis_0000980__en-en__original,dico_phrasis_0000980,Bangladesh building disaster,Bangladesh building collapse,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.219,0.001,0.764,0.016
+dico_phrasis_0000994__en-en__flipped,dico_phrasis_0000994,May Housing,Housing in May,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.539,0.001,0.456,0.004
+dico_phrasis_0000994__en-en__original,dico_phrasis_0000994,Housing in May,May Housing,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.233,0.763,0.002,0.003
+dico_phrasis_0001069__en-en__flipped,dico_phrasis_0001069,for granting asylum,for asylum,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.08,0.912,0.001,0.007
+dico_phrasis_0001069__en-en__original,dico_phrasis_0001069,for asylum,for granting asylum,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.12,0.001,0.875,0.004
+dico_phrasis_0001103__en-en__flipped,dico_phrasis_0001103,A ginger and white cat,A orange and white cat,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.011,0.022,0.004,0.963
+dico_phrasis_0001103__en-en__original,dico_phrasis_0001103,A orange and white cat,A ginger and white cat,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.011,0.008,0.009,0.973
+dico_phrasis_0001136__en-en__flipped,dico_phrasis_0001136,on the street,along a city path,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.014,0.002,0.407,0.577
+dico_phrasis_0001136__en-en__original,dico_phrasis_0001136,along a city path,on the street,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.01,0.59,0.003,0.397
+dico_phrasis_0001243__en-en__flipped,dico_phrasis_0001243,of grassy field,in a field of green grass,Eq,Bwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Fwd,0.454,0.002,0.523,0.021
+dico_phrasis_0001243__en-en__original,dico_phrasis_0001243,in a field of green grass,of grassy field,Eq,Fwd,E5 under-equivalence (Eq called Fwd/Bwd),Eq,Bwd,0.458,0.511,0.002,0.029
+dico_phrasis_0001505__en-en__flipped,dico_phrasis_0001505,Two Asian men and a woman,Two Asian men and Asian woman,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.903,0.035,0.024,0.037
+dico_phrasis_0001505__en-en__original,dico_phrasis_0001505,Two Asian men and Asian woman,Two Asian men and a woman,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.792,0.178,0.006,0.025
+dico_phrasis_0001551__en-en__flipped,dico_phrasis_0001551,Saudi Women,Saudis,Bwd,Fwd,E3 direction swap (Fwd<->Bwd),Fwd,Bwd,0.001,0.978,0.001,0.02
+dico_phrasis_0001551__en-en__original,dico_phrasis_0001551,Saudis,Saudi Women,Fwd,Bwd,E3 direction swap (Fwd<->Bwd),Bwd,Fwd,0.001,0.003,0.795,0.202
+dico_phrasis_0001940__en-en__flipped,dico_phrasis_0001940,eat,having a meal,Bwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Fwd,Eq,0.994,0.001,0.002,0.003
+dico_phrasis_0001940__en-en__original,dico_phrasis_0001940,having a meal,eat,Fwd,Eq,E4 over-equivalence (Fwd/Bwd called Eq),Bwd,Eq,0.987,0.004,0.001,0.007

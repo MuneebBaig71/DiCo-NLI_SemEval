@@ -1,0 +1,487 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.62in,top=0.6in,bottom=0.7in,columnsep=0.24in]{geometry}
+\usepackage{dblfloatfix}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usetikzlibrary{decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\setlength{\parskip}{0pt}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.0ex plus .5ex}{0.6ex}
+\titleformat*{\section}{\large\bfseries}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\usepackage[font=small,labelfont=bf]{caption}
+\setlength{\bibsep}{1pt}
+\renewcommand{\bibfont}{\footnotesize}
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\raggedbottom
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\Eq}{\textsc{Eq}}
+\newcommand{\Fwd}{\textsc{Fwd}}
+\newcommand{\Bwd}{\textsc{Bwd}}
+\newcommand{\Neg}{\textsc{Neg}}
+\newcommand{\sd}[1]{\,{\scriptsize$\pm$#1}}
+
+\title{Pretraining, Pair Constraints and a Dataset Artifact:\\ What Actually Helps on DiCo-NLI (Track 1)}
+\author{Muhammad Muneeb Baig, Syed Kamran Ali Shah, Kashaf Ali Haroon\\ MS Data Science, SEECS, NUST\\ CS-878 Deep Learning, Assignment 3: Experiments, Analysis and Research Paper\\ {\small Code and results: \url{https://github.com/MuneebBaig71/DiCo-NLI_SemEval}}}
+\date{\vspace{-0.6em}December 2026\vspace{-1.4em}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+DiCo-NLI asks for one of four fine-grained inference labels for an ordered pair of short phrases, and for labels that stay coherent when the pair is reversed. We study three questions on the English track: which encoder choices improve classification and directional consistency, whether pair-level constraints in training and decoding help, and what errors remain. Across three seeds and a paired cluster bootstrap, the choice of starting checkpoint is the only model change with a significant effect. DeBERTa-v3 beats RoBERTa by 6.3 weighted-F1 points (W-F1), and a DeBERTa-v3 checkpoint already fine-tuned on NLI data adds a further 2.2 W-F1 and 2.6 HardCons. We find no significant evidence that a large NLI-pretrained model, a reversal-consistency loss, joint pair decoding or cross-backbone ensembling improves on these. We separate decoding constraints that follow from the task's reversal rule from rules that exploit a construction property of the released data (rows with a reversed partner are never \Neg); the latter give the largest gain, about 9 W-F1 points, and are reported separately because they may not hold on the test set. Our final system, chosen by a validation-only rule, reaches 0.939 W-F1 and 0.928 HardCons on dev (0.889 W-F1 without the single-row rule). All 20 pairs it still gets wrong are \Eq{} versus entailment decisions; we describe their plausible causes qualitatively and flag 4 gold labels as potentially ambiguous.
+\end{abstract}
+
+\section{Introduction and Research Questions}
+\label{sec:intro}
+
+Natural language inference (NLI) systems are usually scored one item at a time, but entailment has logical structure that per-item accuracy does not check. If ``Japanese PM Shinzo Abe'' entails ``Abe'', then the reversed pair must be a backward entailment, not an equivalence or an unrelated pair. SemEval-2027 Task~2, DiCo-NLI \citep{diconli2026}, makes this testable. Each instance is an ordered pair of short phrases labelled \Eq, \Fwd{} ($t_1\Rightarrow t_2$), \Bwd{} ($t_2\Rightarrow t_1$) or \Neg, and most pairs are given in both orientations, so a system can be scored on whether its two predictions agree with the reversal rule (SoftCons) and whether both are correct (HardCons). The task builds on PhrasIS \citep{lopezgazpio2024phrasis} and on the coherence study of \citet{apaolaza2026assessing}.
+
+Earlier stages of this project produced a baseline ladder, from a majority class to fine-tuned RoBERTa, and a DeBERTa-v3 system with pair-aware training and decoding. This paper completes that study with the planned remaining experiments, significance tests and a structured error analysis. We ask:
+
+\begin{itemize}\setlength\itemsep{0pt}
+\item[\textbf{RQ1}] Which encoder choices improve classification and directional consistency: architecture (RoBERTa vs DeBERTa-v3), task-specific pretraining (generic vs NLI-pretrained checkpoint), or scale (base vs large)?
+\item[\textbf{RQ2}] Do pair-level constraints help, in training (a reversal-consistency loss) and at inference (symmetric, joint and structure-aware decoding), and how much of any gain comes from the model rather than from how the dataset was built?
+\item[\textbf{RQ3}] What errors remain, how are they distributed, and how many reflect shortcuts or debatable gold labels?
+\end{itemize}
+
+\textbf{Contributions.} (1) \emph{Representation:} a controlled comparison of six neural systems over three seeds, with a paired cluster bootstrap for every claim, showing that NLI-specific encoder adaptation is the most useful model-side change. (2) \emph{Structured inference:} a separation between directional constraints implied by the task definition and label rules that exploit how the dataset was built, with each reported on its own. (3) \emph{Diagnostics:} evidence on why the consistency loss, a larger model and heterogeneous ensembles do not give a measurable gain, and an error analysis that keeps objective error types apart from interpreted causes.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{NLI and annotation artifacts.} Sentence-level NLI benchmarks such as SNLI and MultiNLI \citep{bowman2015large,williams2018broad} drove the development of pretrained cross-encoders \citep{devlin2019bert,liu2019roberta,he2023debertav3}. \citet{gururangan2018annotation} showed that hypothesis-only classifiers score far above chance on them, a warning that a high score can come from artifacts rather than inference. We find an artifact of a different kind: one in the pair structure of the release rather than in the wording.
+
+\textbf{Phrase-level inference and coherence.} DiCo-NLI is derived from PhrasIS \citep{lopezgazpio2024phrasis}, which descends from interpretable semantic textual similarity \citep{lopezgazpio2017interpretable}; it keeps the reversible relations and merges the rest into \Neg. \citet{apaolaza2026assessing} defined soft and hard coherence, evaluated 17 models, and noted that a model can be consistently wrong. Work on the reversal curse shows that language models often fail to apply a relation backwards \citep{berglund2024reversal,golovneva2024reverse}, and consistency benchmarks report the same for pretrained models under logical transformations \citep{jang2022becel}.
+
+\textbf{Consistency-aware training.} Logic-based regularisers penalise predictions that violate known constraints between related inputs \citep{minervini2018adversarially,li2019logic}. Our consistency loss follows this idea for the reversal rule.
+
+\textbf{Intermediate-task transfer and ensembles.} Fine-tuning on an intermediate labelled task before the target task often helps, especially for small target datasets and for related tasks such as NLI \citep{phang2018sentence,pruksachatkun2020intermediate}. We use public DeBERTa-v3 checkpoints trained on MNLI, FEVER-NLI, ANLI, LingNLI and WANLI \citep{williams2018broad,thorne2018fever,nie2020adversarial,liu2022wanli,laurer2024less}. Deep ensembles average models trained from different seeds \citep{lakshminarayanan2017simple}; we also test ensembles across backbones.
+
+\section{Task and Dataset}
+\label{sec:data}
+
+\textbf{Task.} The input is an ordered pair $(t_1,t_2)$ and the output one label per row. The reversal rule is $\mathrm{rev}(\Fwd)=\Bwd$, $\mathrm{rev}(\Bwd)=\Fwd$, $\mathrm{rev}(\Eq)=\Eq$. \Neg{} merges opposition, similarity, relatedness and no relation, so it is a mixed class \citep{diconli2026}.
+
+\textbf{Data.} We use Track~1 (English) of the organisers' release: 3,042 training rows and 660 dev rows; the test set is hidden until January 2027. Labels are mildly imbalanced, with \Neg{} the minority (16\% of train). Phrases are short: the longest dev pair has 18 words. Seven dev rows repeat a training pair exactly (2.3\% of dev).
+
+\textbf{Pair structure.} The training set holds 1,282 pairs given in both orientations (2,564 rows) and 478 rows with no reversed partner. All 478 single rows are \Neg, and none of the paired rows is. Dev has the same pattern: 277 pairs (554 rows) and 106 single \Neg{} rows (Figure~\ref{fig:pairs}). Partners share a \texttt{pair\_id}, which is in the train and dev participant files. This is a property of how the release was built, not of the language.
+
+\textbf{What the task rules say.} The organisers' description \citep{diconli2026} states that the split keeps all instances derived from a source pair together, allows external resources if they are documented, and forbids using hidden evaluation labels. It does not say whether \texttt{pair\_id} will be in the test file or whether systems may use it, and it does not say that paired rows are never \Neg. We therefore treat two kinds of decoding rule differently (Section~\ref{sec:method}). Rules that only enforce the reversal rule follow from the task definition and apply whenever both orientations are present. Rules that assign or forbid \Neg{} from the pair structure rely on an undocumented regularity of the release, so we report every result with and without them. The NLI datasets behind our pretrained checkpoints are documented external resources.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  row/.style={draw,rounded corners=1.5pt,font=\scriptsize,minimum height=0.45cm,inner sep=2.5pt,text width=3.05cm,align=left},
+  lab/.style={font=\scriptsize,align=left,text width=3.3cm}]
+\node[row,fill=blue!10] (a) at (0,0) {$(t_1,t_2)$, pair 0004: \Bwd};
+\node[row,fill=blue!10] (b) at (0,-0.55) {$(t_2,t_1)$, pair 0004: \Fwd};
+\node[row,fill=red!10] (c) at (0,-1.45) {$(t_1,t_2)$, pair 2044: \Neg};
+\draw[decorate,decoration={brace,amplitude=3pt},thick] ($(a.north east)+(0.1,0)$) -- ($(b.south east)+(0.1,0)$) coordinate[midway] (m);
+\node[lab,anchor=west] at ($(m)+(0.25,0)$) {\textbf{partner present:} 1{,}282 pairs in train, 277 in dev; never \Neg};
+\node[lab,anchor=west] at ($(c.east)+(0.35,0)$) {\textbf{no partner:} 478 rows in train, 106 in dev; always \Neg};
+\end{tikzpicture}
+\caption{Pair structure of the released data. Rows sharing a \texttt{pair\_id} are the two orientations of one pair; a row without a partner is always \Neg.}
+\label{fig:pairs}
+\end{figure}
+
+\textbf{Metrics.} For class $c$ with F1 score $\mathrm{F1}_c$ and support $n_c$ among $N$ rows, $\text{W-F1}=\sum_c \frac{n_c}{N}\mathrm{F1}_c$. Over the set $\mathcal{R}$ of reversible pairs, with gold $(y_{12},y_{21})$ and predictions $(\hat y_{12},\hat y_{21})$,
+\begin{align}
+\text{SoftCons}&=\tfrac{1}{|\mathcal{R}|}\textstyle\sum_{\mathcal{R}}\mathbf{1}\big[\hat y_{12}\neq\Neg\wedge \hat y_{21}=\mathrm{rev}(\hat y_{12})\big],\\
+\text{HardCons}&=\tfrac{1}{|\mathcal{R}|}\textstyle\sum_{\mathcal{R}}\mathbf{1}\big[\hat y_{12}=y_{12}\wedge \hat y_{21}=y_{21}\big].
+\end{align}
+SoftCons ignores gold labels, so a consistent but wrong system can score high on it; a length-only classifier reaches 0.989 SoftCons with 0.464 W-F1. We therefore judge systems on W-F1 and HardCons together. Secondary metrics are accuracy, Macro-F1 and per-class precision, recall and F1.
+
+\section{Proposed Method}
+\label{sec:method}
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,text width=3.15cm,minimum height=1.3cm,inner sep=3pt},
+  tr/.style={box,fill=orange!18},
+  fx/.style={box,fill=gray!8},
+  arr/.style={-{Stealth[length=4pt]},thick},
+  node distance=0.6cm]
+\node[fx] (raw) {\textbf{Raw input}\\ CSV rows: \texttt{instance\_id},\\ $t_1$, $t_2$, \texttt{pair\_id}};
+\node[fx,right=of raw] (pre) {\textbf{Preprocessing}\\ group rows by \texttt{pair\_id}; tokenize ``[CLS] $t_1$ [SEP] $t_2$ [SEP]'' (max 64); batches of 8 pairs};
+\node[tr,right=of pre] (enc) {\textbf{Encoder}\\ DeBERTa-v3 base or large;\\ generic or NLI-pretrained\\ \emph{fully fine-tuned}};
+\node[tr,right=of enc] (head) {\textbf{Prediction layer}\\ first-token pooler +\\ linear $d\!\to\!4$\\ \emph{trainable, random init}};
+\node[fx,below=0.6cm of head] (sm) {\textbf{Class probabilities}\\ softmax: $p_{12}$ for $(t_1,t_2)$,\\ $p_{21}$ for $(t_2,t_1)$};
+\node[tr,left=of sm,text width=6.9cm,minimum height=1.3cm] (loss) {\textbf{Training only}\\ $\mathcal{L}=\mathrm{CE}_w+\lambda\,\mathcal{L}_{\mathrm{cons}}\big(p_{12},\pi(p_{21})\big)$\\ AdamW; keep the best epoch by validation W-F1};
+\node[fx,below=0.6cm of sm] (dec) {\textbf{Pair-aware decoding}\\ (ensemble average) then\\ argmax / symmetric / joint /\\ struct\_pair / struct\_full};
+\node[fx,left=of dec] (out) {\textbf{Output}\\ \texttt{instance\_id,label} CSV\\ (Codabench format)};
+\node[fx,left=of out] (ev) {\textbf{Evaluation}\\ official scorer: W-F1, SoftCons, HardCons; Macro-F1, per-class F1};
+\draw[arr] (raw) -- (pre); \draw[arr] (pre) -- (enc); \draw[arr] (enc) -- (head);
+\draw[arr] (head) -- (sm); \draw[arr] (sm) -- (dec); \draw[arr] (dec) -- (out); \draw[arr] (out) -- (ev);
+\draw[arr,dashed] (sm) -- (loss);
+\draw[arr,dashed] (loss.north -| enc) -- node[right,font=\scriptsize]{gradients} (enc.south);
+\node[tr,minimum height=0.3cm,text width=0.45cm,below=0.35cm of ev.south west,anchor=north west] (lg1) {};
+\node[right=0.05cm of lg1,font=\scriptsize] (lg1t) {trainable};
+\node[fx,minimum height=0.3cm,text width=0.45cm,right=0.35cm of lg1t] (lg2) {};
+\node[right=0.05cm of lg2,font=\scriptsize] {no trainable parameters};
+\end{tikzpicture}
+\caption{System overview. Both orientations of a pair pass through the same encoder in the same batch. $\pi$ swaps the \Fwd{} and \Bwd{} probabilities. Single (\Neg) rows receive only the cross-entropy term. Ensembles average the probabilities of several trained models before decoding.}
+\label{fig:arch}
+\end{figure*}
+
+The system (Figure~\ref{fig:arch}) is a fully fine-tuned cross-encoder that treats the two orientations of a pair together, in training and at inference.
+
+\textbf{Encoder.} We compare four starting points: RoBERTa-base \citep{liu2019roberta}, DeBERTa-v3-base \citep{he2023debertav3}, and DeBERTa-v3-base and -large checkpoints already fine-tuned on roughly 0.8M NLI pairs from MNLI, FEVER-NLI, ANLI and, for large, LingNLI and WANLI \citep{laurer2024less}. The NLI checkpoints have a 3-way entailment head, which we discard and replace with a randomly initialised 4-way head, so only the encoder transfers.
+
+\textbf{Training objective.} Let $p_{12}$ and $p_{21}$ be the softmax outputs for the two orientations and $\pi$ the permutation that swaps \Fwd{} and \Bwd. For each reversible pair,
+\begin{equation}
+\mathcal{L}_{\mathrm{cons}}=\tfrac12\big[\mathrm{KL}(p_{12}\,\|\,\pi(p_{21}))+\mathrm{KL}(\pi(p_{21})\,\|\,p_{12})\big],
+\end{equation}
+and the batch loss is $\mathcal{L}=\mathrm{CE}_w+\lambda\,\overline{\mathcal{L}_{\mathrm{cons}}}$, where $\mathrm{CE}_w$ is cross-entropy with weight $w_{\Neg}$ on \Neg{} and 1 elsewhere.
+
+\textbf{Decoding rules.} These change only how labels are chosen from probabilities. \emph{argmax} labels each row independently. \emph{symmetric} replaces $p_{12}$ with $\tfrac12(p_{12}+\pi(p_{21}))$, so the two orientations are coherent by construction. \emph{joint} chooses, for each pair, the labelling among (\Eq,\Eq), (\Fwd,\Bwd) and (\Bwd,\Fwd) with the highest $\log p_{12}+\log p_{21}$. symmetric and joint are \emph{directional constraints}: they need only to know which rows are reverses of each other and enforce the task's reversal rule. The two \emph{structure-aware} rules are \emph{label shortcuts} that use the artifact of Section~\ref{sec:data}: \emph{struct\_pair} forbids \Neg{} on rows that have a partner, and \emph{struct\_full} also labels every row without a partner \Neg. struct\_full changes only single rows, which never enter SoftCons or HardCons, so it can raise W-F1 but not HardCons.
+
+\textbf{Ensembles.} An ensemble averages class probabilities over its members (all seeds of each included system) before decoding.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\textbf{Systems.} The classical and simple baselines are from the first stage of the project: majority class, logistic regression (LR) on phrase length, on 26 engineered directional features, on TF-IDF, and on both. Pretrained baselines are BERT-base and RoBERTa-base fine-tuned with a linear head. The neural systems trained under the common protocol are:
+M0 RoBERTa-base; M1 DeBERTa-v3-base; M2 M1 with the consistency loss ($\lambda=1$; M2b $\lambda=0.5$, one seed); M3 M2 with $w_{\Neg}=2$; E1 NLI-pretrained DeBERTa-v3-base; E3 NLI-pretrained DeBERTa-v3-large. E1 and E3 use the M3 recipe, so E1 versus M3 isolates the starting checkpoint and E3 versus E1 isolates scale.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}p{2.2cm} Y}
+\toprule
+Setting & Value \\
+\midrule
+Data & Track 1 (EN), organisers' release, commit \texttt{588968e} \\
+Partitions & train 3,042; dev 660 (277 pairs + 106 singles) \\
+Validation & 10\% of train by \texttt{pair\_id} (128 pairs + 48 singles, 304 rows), seed 2027, identical for all runs \\
+Input & cased tokenizer; ``$t_1$ [SEP] $t_2$''; max 64 tokens; no normalisation or augmentation \\
+Optimiser & AdamW, weight decay 0.01; lr $2\times10^{-5}$ (base), $1\times10^{-5}$ (large) \\
+Schedule & 10\% linear warm-up, linear decay; 6 epochs \\
+Batch & 8 pairs ($\approx$16 rows), both orientations together \\
+Regularisation & dropout 0.1; gradient clipping 1.0 \\
+Selection & best epoch by validation argmax W-F1 \\
+Loss & $\lambda=1$, $w_{\Neg}=2$ for M3, E1, E3 \\
+Seeds & 13, 42, 87; fp32 \\
+Hardware & Colab NVIDIA T4 (16\,GB) \\
+Software & Python 3.13, PyTorch 2.14.1, Transformers 5.22.1, scikit-learn 1.6.1 \\
+Cost per run & measured: RoBERTa 2.0 min, DeBERTa-base 3.3 min; estimated$^\ddagger$: E1 3.5 min, E3 11 min \\
+\bottomrule
+\end{tabularx}
+\caption{Configuration shared by all neural runs. $^\ddagger$From timing printed during the runs, not from saved run logs.}
+\label{tab:config}
+\end{table}
+
+\textbf{Protocol.} Table~\ref{tab:config} gives the configuration. No hyperparameter search was run: settings follow earlier stages and common defaults, and $\lambda$ and $w_{\Neg}$ were fixed before training. The validation split is grouped by \texttt{pair\_id}, so a pair and its reverse never straddle it; train and dev share no \texttt{pair\_id}. Dev is never used for training or checkpoint selection. All scores come from the organisers' official scorer, which our local code reproduces exactly, and every number in this paper was recomputed from saved probabilities. The English runs took about 1.5 GPU-hours in total.
+
+\textbf{Final-system selection.} We searched probability ensembles of all subsets of up to four systems on the validation split, and three six-model ensembles tied at the top: E3 combined with M1, M2 or M3. The tie is broken by a lexicographic rule that reads validation predictions only: (1) validation W-F1 under struct\_full, (2) validation HardCons, (3) validation log-loss of the averaged probabilities, $-\frac1N\sum_i \log \bar p_i(y_i)$, lower being better. The three candidates tie on (1) and (2) (0.987 and 0.984); log-loss is 0.384 for E3+M1, 0.450 for E3+M2 and 0.471 for E3+M3, so E3+M1 is the final system (script \texttt{10\_tiebreak.py}). We note that this rule was fixed after the dev scores of the candidates had been computed, so the selection is validation-based but not blind. An earlier draft used E3+M3 (0.945 W-F1 on dev); we do not report it as our system.
+
+\textbf{Statistical reliability.} We report means and sample standard deviations over three seeds. Differences are tested with a paired cluster bootstrap \citep{berg2012empirical}: 2,000 resamples of the 383 dev \texttt{pair\_id} groups, keeping both orientations of a pair together, and comparing seed-averaged scores. We report the 95\% interval of the difference and call a difference significant only if the interval excludes zero.
+
+\textbf{Deviations from the plan.} Plain DeBERTa-v3-large (E2) was not run, to save GPU time; it did not fail. Without it, E3 versus E1 measures scale only for NLI-pretrained encoders, and we cannot tell whether a generic large encoder would behave the same way. A three-class model trained only on paired rows and checkpoint selection under the final decoding rule were not run, because both would change the training and selection protocol. The multilingual tracks were run as a single-seed pilot only (Section~\ref{sec:disc}).
+
+\section{Results}
+\label{sec:results}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{l cc cc cc cc c}
+\toprule
+& \multicolumn{2}{c}{argmax} & \multicolumn{2}{c}{symmetric} & \multicolumn{2}{c}{struct\_pair} & \multicolumn{2}{c}{struct\_full} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+System & W-F1 & HardCons & W-F1 & HardCons & W-F1 & HardCons & W-F1 & HardCons & Macro-F1$^\dagger$ \\
+\midrule
+M0 RoBERTa-base & 0.758\sd{.026} & 0.759\sd{.025} & 0.768\sd{.034} & 0.821\sd{.025} & 0.803\sd{.036} & 0.869\sd{.026} & 0.889\sd{.022} & 0.869\sd{.026} & 0.730 \\
+M1 DeBERTa-v3-base & 0.821\sd{.006} & 0.839\sd{.006} & 0.821\sd{.006} & 0.862\sd{.015} & 0.853\sd{.010} & 0.904\sd{.008} & 0.919\sd{.006} & 0.904\sd{.008} & 0.799 \\
+M2 + cons.\ loss & 0.820\sd{.005} & 0.827\sd{.011} & 0.822\sd{.005} & 0.845\sd{.006} & 0.870\sd{.013} & 0.909\sd{.008} & 0.923\sd{.007} & 0.909\sd{.008} & 0.799 \\
+M3 + \Neg{} weight & 0.827\sd{.004} & 0.828\sd{.015} & 0.824\sd{.004} & 0.842\sd{.006} & 0.877\sd{.010} & 0.911\sd{.004} & 0.925\sd{.004} & 0.911\sd{.004} & 0.806 \\
+E1 NLI-pretrained base & \textbf{0.849}\sd{.015} & \textbf{0.854}\sd{.021} & \textbf{0.853}\sd{.010} & \textbf{0.880}\sd{.011} & \textbf{0.881}\sd{.005} & \textbf{0.917}\sd{.004} & \textbf{0.930}\sd{.003} & \textbf{0.917}\sd{.004} & \textbf{0.830} \\
+E3 NLI-pretrained large & 0.837\sd{.006} & 0.841\sd{.014} & 0.842\sd{.006} & 0.869\sd{.002} & 0.868\sd{.007} & 0.904\sd{.004} & 0.918\sd{.004} & 0.904\sd{.004} & 0.818 \\
+\midrule
+M1, 3-seed ensemble & 0.822 & 0.845 & 0.823 & 0.859 & 0.864 & 0.913 & 0.928 & 0.913 & 0.799 \\
+M3, 3-seed ensemble & 0.832 & 0.830 & 0.837 & 0.852 & 0.893 & 0.924 & 0.936 & 0.924 & 0.811 \\
+E1, 3-seed ensemble & \textbf{0.861} & \textbf{0.870} & \textbf{0.863} & \textbf{0.884} & \textbf{0.896} & \textbf{0.928} & \textbf{0.939} & \textbf{0.928} & \textbf{0.843} \\
+\textbf{Final: E3+M1 ensemble} & 0.854 & 0.863 & 0.855 & \textbf{0.884} & 0.889 & \textbf{0.928} & \textbf{0.939} & \textbf{0.928} & 0.835 \\
+\bottomrule
+\end{tabular}
+\caption{Dev results (official scorer), mean $\pm$ std over seeds 13, 42 and 87; ensemble rows are single systems. symmetric applies only the directional constraint; struct\_pair and struct\_full also use the dataset-specific label shortcut. SoftCons is 1.0 by construction for symmetric (when no \Neg{} is chosen) and for both structural rules; under argmax it is 0.819, 0.892, 0.884, 0.878 for M0--M3. $^\dagger$Macro-F1 under argmax. Bold: best in each column within each block.}
+\label{tab:main}
+\end{table*}
+
+\begin{table}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.4pt}
+\begin{tabular}{@{}l rr@{}}
+\toprule
+Comparison & $\Delta$W-F1 [95\% CI] & $\Delta$HardCons [95\% CI] \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Encoder (RQ1)}}\\
+A: M1 vs M0, argmax & $+6.3$ [$+3.0$, $+9.7$]$^{*}$ & $+7.9$ [$+3.7$, $+11.9$]$^{*}$ \\
+H: E1 vs M3, argmax & $+2.2$ [$+0.3$, $+4.2$]$^{*}$ & $+2.6$ [$+0.3$, $+5.3$]$^{*}$ \\
+H: E1 vs M3, s\_f. & $+0.5$ [$-1.3$, $+2.3$] & $+0.6$ [$-1.6$, $+2.8$] \\
+L: E3 vs E1, argmax & $-1.2$ [$-3.6$, $+1.1$] & $-1.3$ [$-4.3$, $+1.4$] \\
+L: E3 vs E1, s\_f. & $-1.2$ [$-3.5$, $+0.9$] & $-1.3$ [$-4.0$, $+1.1$] \\
+\multicolumn{3}{@{}l}{\emph{Pair constraints (RQ2)}}\\
+B: M2 vs M1, argmax & $-0.1$ [$-1.5$, $+1.2$] & $-1.2$ [$-2.8$, $+0.4$] \\
+E: M1 symmetric vs argmax & $0.0$ [$-0.6$, $+0.5$] & $+2.3$ [$+1.3$, $+3.4$]$^{*}$ \\
+E: M1 s\_f.\ vs argmax & $+9.8$ [$+7.6$, $+12.3$]$^{*}$ & $+6.5$ [$+4.4$, $+8.8$]$^{*}$ \\
+K: joint vs s\_f., M3 & $+0.1$ [$0.0$, $+0.3$] & $+0.1$ [$0.0$, $+0.4$] \\
+\multicolumn{3}{@{}l}{\emph{Ensembles}}\\
+F: M3 ens.\ vs seeds, s\_f. & $+1.1$ [$+0.3$, $+1.9$]$^{*}$ & $+1.3$ [$+0.4$, $+2.3$]$^{*}$ \\
+L: Final (E3+M1) vs M1 ens., s\_f. & $+1.2$ [$-0.6$, $+3.2$] & $+1.4$ [$-0.7$, $+3.8$] \\
+L: Final vs E1 ens., s\_f. & $0.0$ [$-2.1$, $+2.1$] & $0.0$ [$-2.5$, $+2.4$] \\
+L: E3+M3 vs M3 ens., s\_f. & $+0.9$ [$-1.0$, $+3.0$] & $+1.1$ [$-1.1$, $+3.5$] \\
+L: M3+M0 vs M3 ens., s\_f. & $-0.3$ [$-2.4$, $+1.8$] & $-0.4$ [$-2.9$, $+2.0$] \\
+\bottomrule
+\end{tabular}
+\caption{Paired cluster bootstrap on dev (2,000 resamples of \texttt{pair\_id} groups), in percentage points. $^{*}$: 95\% interval excludes 0; an interval that includes 0 means no significant evidence of a difference, not evidence of no difference. Letters refer to Table~\ref{tab:ablation}; s\_f.\ = struct\_full.}
+\label{tab:boot}
+\end{table}
+
+Table~\ref{tab:main} gives every system under every decoding rule and Table~\ref{tab:boot} the significance tests. We report measurements here and interpret them in Sections~\ref{sec:analysis} and~\ref{sec:disc}.
+
+\textbf{Encoder (RQ1).} DeBERTa-v3 improves on RoBERTa by 6.3 W-F1 and 7.9 HardCons under argmax, and its seed standard deviation is about four times smaller. The NLI-pretrained base model (E1) is the best single system under every decoding rule. Its argmax gain over M3 (+2.2 W-F1, +2.6 HardCons) is significant; under struct\_full the gain shrinks to +0.5 and is not. E1 also varies more across seeds under argmax (0.015 against 0.004). The large NLI model (E3) is 1.2 W-F1 below E1 under both rules; the 95\% interval includes zero, so we find no significant evidence that scale helps, which is not the same as showing that it does not.
+
+\textbf{Pair constraints (RQ2).} We find no significant effect of the consistency loss. Symmetric decoding adds 2.3 HardCons at no cost in W-F1. Joint decoding changes on average 0.3 to 1.3 pairs per run compared with symmetric averaging, and its effect is within $\pm0.4$ points. The structure-aware rules give by far the largest gains: struct\_full adds 9.8 W-F1 for M1, and every \Neg{} row becomes correct.
+
+\textbf{Ensembles.} Averaging three seeds of one system adds about one point (significant for M3). Cross-backbone ensembles differ from the corresponding single-backbone ensembles by at most about one point, and no such difference is significant. The final E3+M1 ensemble scores 0.939 W-F1 and 0.928 HardCons with struct\_full, the same as the E1 ensemble; with struct\_pair, which does not use the single-row rule, it scores 0.889 W-F1; with the directional constraint only (symmetric), 0.855 W-F1 and 0.884 HardCons.
+
+\textbf{Do conclusions hold across seeds and metrics?} The ranking E1 $>$ M3 $\approx$ M1 $\approx$ M2 $>$ M0 holds for W-F1, HardCons and Macro-F1 under every decoding rule. E3 ranks first on validation (0.973 W-F1 for its ensemble, against 0.954 for E1) but below E1 on dev, so the validation split, with only 128 pairs, does not order these two models reliably.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=3.6pt, width=\columnwidth, height=4.1cm,
+  ymin=0.70, ymax=0.96, ylabel={dev W-F1}, ylabel style={font=\scriptsize},
+  symbolic x coords={M0,M1,M3,E1,E3,Final}, xtick=data,
+  tick label style={font=\scriptsize}, ytick={0.70,0.75,0.80,0.85,0.90,0.95},
+  yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  legend style={font=\scriptsize,at={(0.5,1.03)},anchor=south,legend columns=4,draw=none,fill=none,/tikz/every even column/.append style={column sep=4pt}},
+  enlarge x limits=0.10, ymajorgrids, grid style={gray!20}]
+\addplot[fill=gray!45,draw=gray!70] coordinates {(M0,0.758) (M1,0.821) (M3,0.827) (E1,0.849) (E3,0.837) (Final,0.854)};
+\addplot[fill=blue!35,draw=blue!60] coordinates {(M0,0.768) (M1,0.821) (M3,0.824) (E1,0.853) (E3,0.842) (Final,0.855)};
+\addplot[fill=teal!35,draw=teal!70] coordinates {(M0,0.803) (M1,0.853) (M3,0.877) (E1,0.881) (E3,0.868) (Final,0.889)};
+\addplot[fill=orange!55,draw=orange!80] coordinates {(M0,0.889) (M1,0.919) (M3,0.925) (E1,0.930) (E3,0.918) (Final,0.939)};
+\legend{argmax, symmetric, struct\_pair, struct\_full}
+\end{axis}
+\end{tikzpicture}
+\caption{Dev W-F1 by system and decoding rule (seed means; Final is the E3+M1 ensemble). The decoding rule moves scores more than any model change, and it compresses the differences between models.}
+\label{fig:bars}
+\end{figure}
+
+\section{Ablation and Error Analysis}
+\label{sec:analysis}
+
+\subsection{Ablations}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{c >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.2cm} Y >{\raggedright\arraybackslash}p{2.1cm}}
+\toprule
+ID & Ablation & Hypothesis & Observed result & Verdict \\
+\midrule
+A & RoBERTa vs DeBERTa-v3 (M0 vs M1) & A stronger encoder separates \Eq{} from \Neg{} better & +6.3 W-F1, +7.9 HardCons; \Eq{} recall 0.70$\to$0.84, \Neg{} recall 0.51$\to$0.61 & consistent \\
+B & Consistency loss off/on (M1 vs M2) & Training-time agreement raises HardCons & $-1.2$ HardCons under argmax (n.s.); \Neg-both-ways pairs rise from 14.7 to 21.7 per seed & no sig.\ effect \\
+C & $\lambda=1$ vs $0.5$ (one seed) & The loss weight matters & No improvement & no sig.\ effect \\
+D & \Neg{} weight off/on (M2 vs M3) & Weighting raises \Neg{} recall & \Neg{} recall 0.61$\to$0.71, precision 0.64$\to$0.59; W-F1 n.s. & weak \\
+E & Decoding rule & Joint decisions remove one-sided errors; structure decides \Neg & symmetric +2.3 HardCons; struct\_full +9.8 W-F1 & consistent; struct is a shortcut \\
+F & Single seed vs 3-seed ensemble & Averaging reduces seed variance & +1.1 W-F1, +1.3 HardCons & consistent, small \\
+H & Generic vs NLI-pretrained init (M3 vs E1) & Prior entailment training helps the entailment decision & +2.2 W-F1, +2.6 HardCons under argmax; +0.5 (n.s.) under struct\_full & consistent before structure \\
+K & Symmetric vs joint pair decoding & Exact pair-level decoding beats averaging & 0.3--1.3 pairs changed per run; $\le$0.4 points & no sig.\ effect \\
+L & Base vs large; same- vs cross-backbone ensemble & Capacity and diversity help & E3 $-1.2$ vs E1 (n.s.); cross-backbone 0.0 to +1.2 (n.s.) & no sig.\ effect \\
+\bottomrule
+\end{tabularx}
+\caption{Ablations, their hypotheses and observed results on dev. n.s.: 95\% bootstrap interval includes zero. Planned ablations G (frozen encoder), I (three-class model) and J (selection under the final rule) were not run.}
+\label{tab:ablation}
+\end{table*}
+
+Table~\ref{tab:ablation} restates each hypothesis next to its result.
+
+\textbf{What contributes consistently.} Two model-side changes help under every decoding rule and every metric: the move from RoBERTa to DeBERTa-v3 (A) and NLI pretraining (H). Both act mainly on the \Neg{} boundary. Before structural decoding, E1 makes 37.7 ``false \Neg'' errors per seed (a related pair called \Neg) against 52.3 for M3 (Table~\ref{tab:errtypes}). Symmetric decoding (E) reliably raises HardCons.
+
+\textbf{What contributes weakly or without significant evidence.} \Neg{} weighting (D) trades \Neg{} precision for recall with no significant W-F1 change. Ensembling across seeds (F) gives about one point; for ensembling across backbones (L) we find no significant gain. Joint decoding (K) almost never disagrees with symmetric averaging, because the two orientations' probabilities usually point the same way.
+
+\textbf{Point estimates below zero.} The consistency loss (B) has a negative point estimate for argmax HardCons ($-1.2$), with an interval that includes zero. One observed mechanism is consistent with this: the model can satisfy the loss by predicting \Neg{} in both orientations, which is coherent but wrong, and such pairs rise from 14.7 to 21.7 per seed. The large NLI model (L) also has a negative point estimate against the base one. With 2.7k training rows we see no significant benefit from a 435M-parameter encoder over a 184M one. Possible reasons include fine-tuning instability of large models \citep{mosbach2021stability}, the different learning rate, and selection on a small validation split; our data cannot separate these, and without E2 we cannot separate scale from the large model's NLI data either.
+
+\textbf{Interactions.} The structural rules interact with everything else. They decide \Neg{} by rule, so any model improvement that works through the \Neg{} boundary, which is what A, D and H do, shrinks once they are applied: H falls from +2.2 to +0.5 W-F1. Model differences are largest under argmax and smallest under struct\_full (Figure~\ref{fig:bars}).
+
+\textbf{Genuine effect, variance or artifact?} We separate three cases. A and H are genuine model effects: they are significant under argmax, where no structure is used, and they hold across seeds and metrics. For differences among M1, M2 and M3, between E1 and E3, and between ensembles, the intervals include zero, so we cannot distinguish them from seed and sampling variance. The struct\_full gain is a dataset artifact: it comes from the pair structure of the release, not from inference, and it transfers to the test set only if the test file is built the same way.
+
+\subsection{Error analysis}
+
+\textbf{Error types (objective).} Before examining any examples we fixed five error types from the label definitions alone: T1 false \Neg{} (a related pair called \Neg), T2 missed \Neg{} (a \Neg{} pair called related), T3 direction swap (\Fwd$\leftrightarrow$\Bwd), T4 over-equivalence (\Fwd{} or \Bwd{} called \Eq) and T5 under-equivalence (\Eq{} called \Fwd{} or \Bwd). These are determined by gold and predicted labels and involve no judgement.
+
+\textbf{Plausible causes (interpreted).} For the final system's remaining pairs we add a qualitative attribution of plausible causes. These are interpretations, not established mechanisms: establishing that a model relies on, say, length would need controlled perturbations, which we did not run. Two attributions are assigned by fixed rules applied in order; the rest are the authors' reading of each pair. \textbf{N} \emph{structure-forced}: the ensemble's $p(\Neg)>0.5$, so the model itself judged the pair unrelated and the struct rule chose among three low-probability labels. \textbf{S} \emph{length-consistent}: gold \Eq, phrases of unequal length, and the predicted direction is the one a ``longer phrase entails shorter'' heuristic gives. Manually assigned: \textbf{M} \emph{added detail} (one phrase adds a word or modifier and the model predicts \Eq) and \textbf{K} \emph{lexical relation} (near-synonyms or hypernyms). Separately, we flag gold labels we consider \emph{potentially ambiguous}; all scores remain those of the official scorer with the official labels.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l cccc}
+\toprule
+Error type (argmax, per seed) & M0 & M3 & E1 & E3 \\
+\midrule
+T1 false \Neg & 48.0 & 52.3 & \textbf{37.7} & 41.0 \\
+T2 missed \Neg & 52.3 & \textbf{31.0} & 31.3 & 32.3 \\
+T3 direction swap & 3.3 & 3.3 & 3.3 & \textbf{1.7} \\
+T4 over-equivalence & 24.3 & 17.0 & 17.0 & \textbf{13.3} \\
+T5 under-equivalence & 30.3 & 13.0 & \textbf{11.3} & 19.7 \\
+\midrule
+Total wrong rows & 158.3 & 116.7 & \textbf{100.7} & 108.0 \\
+\bottomrule
+\end{tabular}
+\caption{Objective error types under argmax, mean wrong rows per seed (660 dev rows). Before structural decoding, \Neg{} errors (T1+T2) are 63--71\% of all errors.}
+\label{tab:errtypes}
+\end{table}
+
+\textbf{Errors before structural decoding.} Table~\ref{tab:errtypes} counts error types under argmax. Errors involving \Neg{} make up 63 to 71\% of the total for every system, and direction swaps are rare (at most 3.3 rows per seed), so the models have learned direction. E1 makes the fewest errors, mostly because it calls fewer related pairs \Neg. E3 has the fewest direction swaps and over-equivalence errors, but more under-equivalence errors (19.7 against 11.3 for E1).
+
+\textbf{Errors of the final system.} With struct\_full, every \Neg{} row is correct and 40 rows remain wrong, forming 20 complete pairs: 10 under-equivalence (T5), 8 over-equivalence (T4) and 2 direction swaps (T3). Table~\ref{tab:causes} cross-tabulates them with the attributed causes, and Table~\ref{tab:examples} gives examples.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l c ccc}
+\toprule
+Plausible cause & Pairs & T5 & T4 & T3 \\
+\midrule
+N structure-forced (rule) & 7 & 4 & 2 & 1 \\
+S length-consistent (rule) & 5 & 5 & 0 & 0 \\
+M added detail (manual) & 3 & 0 & 3 & 0 \\
+K lexical relation (manual) & 4 & 1 & 3 & 0 \\
+other (manual) & 1 & 0 & 0 & 1 \\
+\midrule
+Total & 20 & 10 & 8 & 2 \\
+\bottomrule
+\end{tabular}
+\caption{The final system's 20 wrong dev pairs by objective error type (columns) and plausible cause (rows, one per pair). N and S are assigned by fixed rules; M and K by the authors. 4 of the 20 also have a potentially ambiguous gold label.}
+\label{tab:causes}
+\end{table}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{3.2cm} c c c Y}
+\toprule
+$t_1$ & $t_2$ & Gold & Pred. & Cause & Plausible explanation \\
+\midrule
+fresh election for president & fresh presidential election & \Eq & \Fwd & S & Same meaning, different wording; the prediction matches ``longer phrase entails shorter''. \\
+for asylum & for granting asylum & \Eq & \Bwd & S & The same pattern in the other direction: the shorter phrase comes first. \\
+Two Asian men and Asian woman & Two Asian men and a woman & \Fwd & \Eq & M & The second ``Asian'' makes $t_1$ more specific; the model treats the phrases as paraphrases ($p_{\Eq}=0.79$). \\
+having a meal & eat & \Fwd & \Eq & K & Annotators judged ``eat'' more general; the model treats the two as near-synonyms ($p_{\Eq}=0.99$). \\
+A orange and white cat & A ginger and white cat & \Eq & \Bwd & N & ``Ginger'' as a cat colour needs world knowledge; the model gives $p_{\Neg}=0.97$, and the struct rule forces an entailment label. \\
+Saudis & Saudi Women & \Fwd & \Bwd & other & The gold label states that ``Saudis'' entails ``Saudi Women''; read literally, the model's \Bwd{} is also defensible. We flag the label as potentially ambiguous; it may reflect annotation context we do not see. \\
+\bottomrule
+\end{tabularx}
+\caption{Representative errors of the final system (E3+M1 ensemble, struct\_full): target, prediction and a plausible, not verified, explanation.}
+\label{tab:examples}
+\end{table*}
+
+\textbf{Length-consistent errors.} All five under-equivalence errors on pairs of unequal length go in the direction a length heuristic predicts (5 of 5); the other five are on equal-length pairs, four of them structure-forced. This is consistent with the encoder having absorbed a length cue from training data where longer phrases usually entail shorter ones, and with earlier findings that length alone gives 0.464 W-F1. It does not show that the model uses length; a perturbation test, for example padding the shorter phrase with neutral words, would be needed.
+
+\textbf{Linguistic factors.} The added-detail cases are the mirror image: an extra word (``Asian'', ``shipwreck'', ``Government'') makes one phrase more specific, but the model predicts a paraphrase. Lexical-relation cases involve near-synonyms and hypernyms (``candy''/``chocolate'', ``disaster''/``collapse'', ``speak''/``deliver statement''), where annotators drew the line differently from the model.
+
+\textbf{Structure-forced errors.} In seven pairs the model's own probability for \Neg{} exceeds 0.5, and the struct rule then picks among three low-probability labels. These errors arise from combining the model with the label shortcut; under argmax they would be counted as false \Neg.
+
+\textbf{Annotation ambiguity.} We consider 4 of the 20 gold labels potentially ambiguous (``Saudis''/``Saudi Women'', ``along a city path''/``on the street'', ``with a big necklace''/``with a black top and a necklace'', ``to pro-Morsi protests''/``after pro-Morsi protest''). This is the authors' judgement without independent annotation, so we do not claim these are annotation errors, and every score in this paper uses the official labels.
+
+\textbf{Dataset artifacts.} The pair-structure regularity explains the largest score gain in this study, and a quarter of the final errors are consistent with a length cue. Both suggest that, on this dataset, structural regularities are easier to exploit than the inference itself.
+
+\section{Comparison with Relevant Work}
+\label{sec:comparison}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\columnwidth}{>{\raggedright\arraybackslash}p{3.1cm} cc Y}
+\toprule
+System & W-F1 & Hard & Comparability \\
+\midrule
+Majority class & 0.129 & 0.000 & direct \\
+LR, length only & 0.464 & 0.628 & direct \\
+LR, TF-IDF + features & 0.620 & 0.661 & direct \\
+BERT-base & 0.705 & 0.693 & direct \\
+RoBERTa-base (M0) & 0.758 & 0.759 & direct \\
+E1, argmax & 0.849 & 0.854 & direct \\
+\textbf{Final, struct\_full} & \textbf{0.939} & \textbf{0.928} & direct \\
+\midrule
+Organisers' pilot, DeBERTa-v3-base & $\approx$0.75 & $\approx$0.79 & approximate: related data and metrics, different protocol \\
+Dev leaderboard, top entries & $\approx$0.95 & -- & approximate: same split and scorer, unknown training data (may include dev gold) \\
+SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
+\bottomrule
+\end{tabularx}
+\caption{Comparison with our baselines and with external results. Our rows are dev means (argmax unless stated).}
+\label{tab:compare}
+\end{table}
+
+\textbf{Baselines (direct).} All of our systems use the same split, scorer and metrics, so these comparisons are direct (Table~\ref{tab:compare}). The step from engineered features to fine-tuned encoders is the largest model-side gain (0.620 to 0.758 W-F1), followed by the DeBERTa-v3 encoder and NLI pretraining. The classical models remain the most interpretable, and their coefficients first exposed the length heuristic that still drives some final errors.
+
+\textbf{Shared task (approximate).} Our M3 ensemble, submitted to the Codabench development phase, scored exactly what our local scorer gives and ranked 7th of 26 English entries on 8 November 2026. The comparison uses the same split, metric and scorer, but other teams' training data and use of dev are unknown. The top entries report about 0.95 W-F1 with SoftCons of exactly 1.0, which is consistent with dev-gold training or the same structural rules. We therefore treat leaderboard positions as approximate, and the hidden test phase in January 2027 is the only direct comparison with other teams.
+
+\textbf{Literature (approximate or non-comparable).} The organisers' pilot reports about 0.75 W-F1 and 0.79 HardCons for a fine-tuned DeBERTa-v3-base \citep{apaolaza2026assessing}. Their data and metrics are closely related, but their protocol differs, so we treat this as approximate. Our M1 (0.821 / 0.839) is higher, but we do not claim an improvement over it. Sentence-level NLI results \citep{bowman2015large,williams2018broad} use different inputs and label sets and are not comparable.
+
+\textbf{Efficiency.} The classical models train in seconds on a CPU. A base encoder costs about 3.5 GPU-minutes per run on a T4 and the large one about 11, three times as much, with no significant gain. The final ensemble needs six forward passes per row, three of them through the large model; the E1 three-seed ensemble needs three base-model passes and scores the same on dev (Table~\ref{tab:main}), so it is the better trade-off if inference cost matters.
+
+\section{Discussion and Limitations}
+\label{sec:disc}
+
+\textbf{Strongest finding.} The best model-side change is what the encoder already knows. Moving to DeBERTa-v3 and then to a checkpoint already trained on NLI data are the only changes that are significant without structural decoding, and both reduce the same error: calling related phrases \Neg. For everything we added on top (the consistency loss, \Neg{} weighting, joint decoding, a larger model and cross-backbone ensembles) we find no significant evidence of a gain; small effects below the resolution of three seeds and 383 pair groups cannot be ruled out.
+
+\textbf{Which choices mattered, and when.} The answer depends on whether the structural rules are used. Without them, the encoder and its pretraining matter most, and symmetric decoding is a free gain in HardCons. With the label shortcut, \Neg{} is decided by rule, the encoders' advantage on the \Neg{} boundary no longer counts, and all DeBERTa systems fall within about 1.5 W-F1 of each other.
+
+\textbf{Negative and unexpected results.} We expected the consistency loss to raise HardCons; we found no significant evidence that it does. The model satisfies it by predicting \Neg{} in both orientations, and directional errors were already rare. We expected the large model to help; we found no significant evidence that it does, and its higher validation score did not carry over to dev. Our hypothesis is that 128 validation pairs are too few to rank models reliably and that the large model fits that split more closely, but we have not tested this.
+
+\textbf{Observed versus hypothesised.} Observed: the error-type counts, the significance tests, the fact that the label shortcut removes all \Neg{} errors, and the length direction of the five S errors. Interpreted: the M and K causes and the ambiguity flags. Hypothesised: that NLI pretraining helps because it has already learned which wording changes break entailment, and that the large model's weakness is a sample-size effect. Neither has been tested directly.
+
+\textbf{Threats to validity.} (1) \emph{Artifact dependence:} the structural rules may not hold on the test set; we will submit with and without them. (2) \emph{Dev reuse:} dev informed our choice of decoding rules and configurations across project stages, so dev scores are optimistic. (3) \emph{Selection:} the final ensemble was chosen on a 128-pair validation split among about 90 candidates; the tie-break rule reads only validation data but was fixed after dev scores had been seen. (4) \emph{Few seeds:} three seeds per system. (5) \emph{Checkpoint selection} uses argmax, not the deployed rule. (6) \emph{Error analysis:} the M and K causes and the ambiguity flags are one reader's judgement, and no cause was tested causally. (7) \emph{Rules:} whether the test file includes \texttt{pair\_id} is not yet known.
+
+\textbf{Multilingual pilot.} A single-seed pilot with mDeBERTa-v3-base on the other tracks gives 0.815 W-F1 on English, 0.783 on Spanish and 0.757 on Basque when trained in-language. Zero-shot transfer from English works for Spanish (0.752) but much less for Basque (0.674), and HardCons drops further than W-F1 under zero-shot transfer. These results are preliminary and not part of our claims.
+
+\textbf{Generalisation risk.} Everything is measured on one English dev set of 660 rows with short phrases from captions and headlines. The conclusions about NLI pretraining and scale may not hold for longer inputs, other domains or larger training sets.
+
+\section{Conclusion and Future Work}
+\label{sec:conc}
+
+On DiCo-NLI Track~1, the encoder's starting point matters most among model choices: DeBERTa-v3 beats RoBERTa, and an NLI-pretrained DeBERTa-v3 is the best single model (0.849 W-F1, 0.854 HardCons without any structural rule). For a consistency loss, joint decoding, a larger model and cross-backbone ensembles we find no significant gain. The directional constraint from the task's reversal rule raises HardCons at no cost, while the largest score increase comes from a construction property of the data, which we report separately. The final system reaches 0.939 W-F1 and 0.928 HardCons on dev. Its 20 remaining wrong pairs are all \Eq{} versus entailment decisions; plausible causes include a length cue, added detail, lexical relations and forced choices by the structure rule, and a fifth have potentially ambiguous gold labels.
+
+\textbf{Future work.} Each item follows from a finding above:
+\begin{itemize}\setlength\itemsep{0pt}
+\item \emph{Shortcuts:} test the length attribution with controlled perturbations, then train on length-balanced \Eq{} pairs or contrastive pairs that differ only in a modifier.
+\item \emph{Model selection:} use cross-validation over \texttt{pair\_id} folds instead of one 128-pair split, and select checkpoints under the deployed decoding rule.
+\item \emph{Structure:} train a three-class model on paired rows only, which also removes the ``\Neg{} both ways'' solution of the consistency loss.
+\item \emph{Labels:} audit the dev gold labels with a second annotator.
+\item \emph{Abstention:} test whether disagreement between orientations predicts errors better than softmax confidence.
+\item \emph{Test phase:} submit to all four tracks in January 2027, with and without the structural rules.
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
