@@ -6,7 +6,7 @@ CS-878 Deep Learning, Track 1 (English). Group 1: Muhammad Muneeb Baig, Syed Kam
 
 - **Paper:** `report_a3/main.pdf` (LaTeX `report_a3/main.tex`, BibTeX `report_a3/references.bib`).
 - **Results:** `results_exp/` (new runs and analysis) and `results_a2/` (frozen A2 runs). `results_exp/MANIFEST.md` maps every number in the paper to a file.
-- **Final system:** E3 (NLI-pretrained DeBERTa-v3-large) + M1 (DeBERTa-v3-base) probability ensemble, struct_full decoding, chosen on validation only. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928. Without the dataset-specific structural rules (symmetric decoding): W-F1 0.855, HardCons 0.884.
+- **Final system:** E3 (NLI-pretrained DeBERTa-v3-large) + M1 (DeBERTa-v3-base) probability ensemble, struct_full decoding, chosen on validation only. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928. Without the dataset-specific structural rules (symmetric decoding): W-F1 0.855, HardCons 0.884. Final paper: `report_a3/main.pdf` (git tag `v5-final`).
 - **Training runs on Colab (T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MuneebBaig71/DiCo-NLI_SemEval/blob/main/a3_experiments_colab.ipynb)
 
 ### Demo (presentation)
@@ -48,6 +48,8 @@ Steps 1–3 are already done: their outputs are committed, so steps 4–8 can be
 | `11_frozen_probe.py`, `12_frozen_analysis.py` | Frozen-encoder probe (generic vs NLI-pretrained DeBERTa-v3) and its bootstrap |
 | `13_subgroups.py` | Accuracy and W-F1 by subset (paired/single rows, length, overlap) |
 | `14_multiplicity.py` | Two-sided bootstrap p-values and Holm correction over the paper's 38 tests |
+| `15_overlap_softcons.py` | Train-dev text overlap sensitivity; SoftCons/HardCons for every system and rule (appendix) |
+| `docs/reference_sheet.pdf` | One-page sheet: every headline number, its meaning and its source |
 | `a3_experiments_colab.ipynb` | Training driver for E1–E3, frozen probe, E2 collapse check |
 | `demo_colab.ipynb`, `src/demo.py` | Presentation demo: live E1 model and the final system on dev |
 

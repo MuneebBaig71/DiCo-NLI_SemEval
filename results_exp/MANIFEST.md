@@ -32,20 +32,22 @@ result in `analysis/tiebreak.csv`. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928
 |---|---|---|
 | `bootstrap_comparisons.csv`, `bootstrap_cis.csv` | `09_a3_analysis.py` (2,000 pair_id cluster resamples, seed 2027) | Table 3 |
 | `per_class_prf.csv`, `confusion_final_struct_full.csv` | `09_a3_analysis.py` | Sections 6–7 |
-| `decoding_variants.csv` | `09_a3_analysis.py` (joint vs symmetric decoding) | Table 5, ablation K |
-| `argmax_error_types.csv` | `09_a3_analysis.py` | Table 6 |
-| `final_errors.csv` | `09_a3_analysis.py` (every wrong row of the final system) | Tables 7–8 |
-| `subgroups_a3.csv` | `13_subgroups.py` | Table 4 |
+| `decoding_variants.csv` | `09_a3_analysis.py` (joint vs struct_full; both use the pair-structure shortcut) | Table 6, ablation K |
+| `argmax_error_types.csv` | `09_a3_analysis.py` | Table 7 |
+| `final_errors.csv` | `09_a3_analysis.py` (every wrong row of the final system) | Tables 8–9 |
+| `subgroups_a3.csv` | `13_subgroups.py` | Table 5 |
 | `tiebreak.csv` | `10_tiebreak.py` | Section 5 |
 | `multiplicity.csv` | `14_multiplicity.py` (two-sided bootstrap p, Holm over the 38 tests of Table 3) | Table 3 daggers, Section 5 |
+| `overlap_sensitivity.csv` | `15_overlap_softcons.py` (train-dev text overlap: 7 exact / 15 case-insensitive rows; scores without them) | Section 3, threat (8) |
+| `softcons_all.csv`, `softcons_table.tex` | `15_overlap_softcons.py` | Appendix Table 11 |
 | `../exp_summary.csv`, `../exp_ensembles.csv` | `08_exp_summary.py` (all systems; ensemble search on validation) | Table 2, Section 5 |
-| `frozen_probe_results.csv`, `frozen_probe_bootstrap.csv` | `12_frozen_analysis.py` (one fit per encoder: intervals cover dev-pair sampling only) | Table 5, ablation G |
+| `frozen_probe_results.csv`, `frozen_probe_bootstrap.csv` | `12_frozen_analysis.py` (one fit per encoder: intervals cover dev-pair sampling only) | Table 4, ablation G |
 
 ## Checkpoints
 
 Model weights are not saved by default (`save_checkpoint=False`) and are not redistributed
 (each is 0.7–1.7 GB). Every reported number is reproducible from the saved probabilities
-without a GPU; the weights themselves are reproduced by retraining (about 1.3 GPU-hours for all
+without a GPU; the weights themselves are reproduced by retraining (about 1.7 GPU-hours, 103 minutes, for all
 English runs). All starting checkpoints are public on the Hugging Face Hub.
 
 ## p-values
