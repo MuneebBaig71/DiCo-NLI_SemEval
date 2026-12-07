@@ -9,6 +9,14 @@ CS-878 Deep Learning, Track 1 (English). Group 1: Muhammad Muneeb Baig, Syed Kam
 - **Final system:** E3 (NLI-pretrained DeBERTa-v3-large) + M1 (DeBERTa-v3-base) probability ensemble, struct_full decoding, chosen on validation only. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928. Without the dataset-specific structural rules (symmetric decoding): W-F1 0.855, HardCons 0.884.
 - **Training runs on Colab (T4):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MuneebBaig71/DiCo-NLI_SemEval/blob/main/a3_experiments_colab.ipynb)
 
+### Demo (presentation)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MuneebBaig71/DiCo-NLI_SemEval/blob/main/demo_colab.ipynb) `demo_colab.ipynb`, helpers in `src/demo.py`.
+
+- **Part A, live:** one E1 model (trained once, ~3.5 min on a T4, then loaded from Drive) scores any two typed phrases in both directions, with argmax and symmetric decoding only. The structural rules are not applied to typed pairs, which have no dataset `pair_id`.
+- **Part B, final system:** the E3+M1 ensemble on real dev pairs from the saved probabilities (no GPU), under argmax, symmetric and struct_full.
+- **Fallback:** the notebook saves everything it prints to `MyDrive/DiCo_demo/demo_fallback.txt`; Part B's output is also committed in `demo_fallback/part_b_final_system.txt`.
+
 ### Reproducing the paper
 
 Everything in the paper except the training itself runs on a CPU in a few minutes from the saved probabilities. Run from the repo root, in this order:
@@ -41,6 +49,7 @@ Steps 1–3 are already done: their outputs are committed, so steps 4–8 can be
 | `13_subgroups.py` | Accuracy and W-F1 by subset (paired/single rows, length, overlap) |
 | `14_multiplicity.py` | Two-sided bootstrap p-values and Holm correction over the paper's 38 tests |
 | `a3_experiments_colab.ipynb` | Training driver for E1–E3, frozen probe, E2 collapse check |
+| `demo_colab.ipynb`, `src/demo.py` | Presentation demo: live E1 model and the final system on dev |
 
 
 ## Assignment 2: Proposed Approach and Experimental Design
