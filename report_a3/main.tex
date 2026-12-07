@@ -488,7 +488,7 @@ E1, argmax & 0.849 & 0.854 & direct \\
 \textbf{Final, struct\_full} & \textbf{0.939} & \textbf{0.928} & direct \\
 \midrule
 Organisers' pilot, DeBERTa-v3-base & $\approx$0.75 & $\approx$0.79 & approximate: related data and metrics, different protocol \\
-Dev leaderboard, top entries & $\approx$0.95 & -- & approximate: same split and scorer, unknown training data (may include dev gold) \\
+Dev leaderboard, entries above ours & 0.95--0.997 & 0.94--0.996 & approximate: same split and scorer, unknown training data (may include dev gold) \\
 SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
 \bottomrule
 \end{tabularx}
@@ -498,7 +498,7 @@ SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
 
 \textbf{Baselines (direct).} All of our systems use the same split, scorer and metrics, so these comparisons are direct (Table~\ref{tab:compare}). The step from engineered features to fine-tuned encoders is the largest model-side gain (0.620 to 0.758 W-F1), followed by the DeBERTa-v3 encoder and NLI pretraining. The classical models remain the most interpretable, and their coefficients first exposed the length heuristic that still drives some final errors.
 
-\textbf{Shared task (approximate).} Our M3 ensemble, submitted to the Codabench development phase, scored exactly what our local scorer gives and ranked 7th of 26 English entries on 8 November 2026. The comparison uses the same split, metric and scorer, but other teams' training data and use of dev are unknown. The top entries report about 0.95 W-F1 with SoftCons of exactly 1.0, which is consistent with dev-gold training or the same structural rules. We therefore treat leaderboard positions as approximate, and the hidden test phase in January 2027 is the only direct comparison with other teams.
+\textbf{Shared task (approximate).} Our M3 ensemble, submitted to the Codabench development phase, scored exactly what our local scorer gives (0.936 W-F1, 0.924 HardCons). On 7 December 2026 it ranked 10th on English among the 50 listed submissions; the final system's 0.939 would not change that position. The comparison uses the same split, metric and scorer, but other teams' training data and use of dev are unknown. All nine entries above ours report SoftCons of exactly 1.0, as the structural rules produce, and the top two score 0.994 and 0.997 W-F1, which is hard to reach without the public dev gold labels. Most multi-track entries also score identically on all four tracks, which suggests the tracks' dev sets share their labels. We therefore treat leaderboard positions as approximate, and the hidden test phase in January 2027 is the only direct comparison with other teams.
 
 \textbf{Literature (approximate or non-comparable).} The organisers' pilot reports about 0.75 W-F1 and 0.79 HardCons for a fine-tuned DeBERTa-v3-base \citep{apaolaza2026assessing}. Their data and metrics are closely related, but their protocol differs, so we treat this as approximate. Our M1 (0.821 / 0.839) is higher, but we do not claim an improvement over it. Sentence-level NLI results \citep{bowman2015large,williams2018broad} use different inputs and label sets and are not comparable.
 
