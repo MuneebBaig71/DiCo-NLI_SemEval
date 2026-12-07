@@ -380,7 +380,7 @@ Table~\ref{tab:ablation} restates each hypothesis next to its result.
 
 \textbf{What contributes consistently.} Two model-side changes help under every decoding rule and every metric: the move from RoBERTa to DeBERTa-v3 (A) and NLI pretraining (H). The frozen probe (G) shows that the NLI advantage is already present in the representation before fine-tuning. Both act mainly on the \Neg{} boundary. Before structural decoding, E1 makes 37.7 ``false \Neg'' errors per seed (a related pair called \Neg) against 52.3 for M3 (Table~\ref{tab:errtypes}). Symmetric decoding (E) reliably raises HardCons.
 
-\textbf{What contributes weakly or without significant evidence.} \Neg{} weighting (D) trades \Neg{} precision for recall with no significant W-F1 change. Ensembling across seeds (F) gives about one point; for ensembling across backbones (L) we find no significant gain. Joint decoding (K) almost never disagrees with symmetric averaging, because the two orientations' probabilities usually point the same way.
+\textbf{What contributes weakly or without significant evidence.} \Neg{} weighting (D) trades \Neg{} precision for recall with no significant W-F1 change. Ensembling across seeds (F) gives about one point; for ensembling across backbones (L) we find no significant gain. Joint decoding (K) almost never disagrees with struct\_full, the other shortcut rule it is compared with, because the two orientations' probabilities usually point the same way.
 
 \textbf{Point estimates below zero.} The consistency loss (B) has a negative point estimate for argmax HardCons ($-1.2$), with an interval that includes zero. One observed mechanism is consistent with this: the model can satisfy the loss by predicting \Neg{} in both orientations, which is coherent but wrong, and such pairs rise from 14.7 to 21.7 per seed. The large NLI model (L) also has a negative point estimate against the base one. With 2.7k training rows we see no significant benefit from a 435M-parameter encoder over a 184M one, with or without NLI pretraining. Possible reasons include fine-tuning instability of large models \citep{mosbach2021stability}, which E2's seed variance and its weak first epochs on one seed (validation W-F1 0.74 after two epochs) are consistent with, under-training at the lower learning rate (best validation epochs 4--6 of 6 for the large models, 2--3 for E1), and selection on a small validation split; our data cannot separate these.
 
@@ -489,7 +489,7 @@ E1, argmax & 0.849 & 0.854 & direct \\
 \textbf{Final, struct\_full} & \textbf{0.939} & \textbf{0.928} & direct \\
 \midrule
 Organisers' pilot, DeBERTa-v3-base & $\approx$0.75 & $\approx$0.79 & approximate: related data and metrics, different protocol \\
-Dev leaderboard, entries above ours & 0.95--0.997 & 0.94--0.996 & approximate: same split and scorer, unknown training data (may include dev gold) \\
+Dev leaderboard, entries above ours & 0.95--0.997 & 0.94--0.996 & approximate: same split and scorer, unknown training protocol \\
 SNLI/MNLI accuracies & -- & -- & non-comparable: sentences, 3 labels \\
 \bottomrule
 \end{tabularx}
