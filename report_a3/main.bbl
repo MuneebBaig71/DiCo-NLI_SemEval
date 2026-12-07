@@ -1,4 +1,4 @@
-\begin{thebibliography}{24}
+\begin{thebibliography}{25}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -83,6 +83,12 @@ Pengcheng He, Jianfeng Gao, and Weizhu Chen.
 \newblock In \emph{The Eleventh International Conference on Learning
   Representations}, 2023.
 \newblock URL \url{https://arxiv.org/abs/2111.09543}.
+
+\bibitem[Holm(1979)]{holm1979simple}
+Sture Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0
+  65--70, 1979.
 
 \bibitem[Jang et~al.(2022)Jang, Kwon, and Lukasiewicz]{jang2022becel}
 Myeongjun Jang, Deuk~Sin Kwon, and Thomas Lukasiewicz.

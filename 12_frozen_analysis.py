@@ -42,7 +42,8 @@ for a, b in [('F_nli_base', 'F_generic_base'), ('F_nli_large', 'F_generic_large'
             A, B = np.array(decode(P[a], pi, m)), np.array(decode(P[b], pi, m))
             d0 = mv(A) - mv(B); ds = np.array([mv(A, i, w) - mv(B, i, w) for i, w in draws])
             lo, hi = np.percentile(ds, [2.5, 97.5], axis=0)
-            out.append(dict(comparison=f'{a} vs {b} ({m})', dWF1=d0[0], WF1_lo=lo[0], WF1_hi=hi[0],
-                            dHard=d0[1], Hard_lo=lo[1], Hard_hi=hi[1]))
+            p1 = [(ds[:, k] <= 0).mean() if d0[k] > 0 else (ds[:, k] >= 0).mean() for k in range(2)]
+            out.append(dict(comparison=f'{a} vs {b} ({m})', dWF1=d0[0], WF1_lo=lo[0], WF1_hi=hi[0], p_WF1=p1[0],
+                            dHard=d0[1], Hard_lo=lo[1], Hard_hi=hi[1], p_Hard=p1[1]))
 pd.DataFrame(out).to_csv('results_exp/analysis/frozen_probe_bootstrap.csv', index=False)
 print(pd.DataFrame(out).round(4).to_string(index=False))

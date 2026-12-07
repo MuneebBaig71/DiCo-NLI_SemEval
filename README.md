@@ -22,6 +22,7 @@ Everything in the paper except the training itself runs on a CPU in a few minute
 | 5. Final-system tie-break (validation only) | `python 10_tiebreak.py` | CPU | `results_exp/analysis/tiebreak.csv`; prints `selected: E3+M1` | seconds |
 | 6. Bootstrap, per-class, error types, final errors | `python 09_a3_analysis.py` | CPU | `results_exp/analysis/*.csv`; asserts local metrics equal the official scorer | ~5 min |
 | 7. Subset analysis | `python 13_subgroups.py` | CPU | `results_exp/analysis/subgroups_a3.csv` | seconds |
+| 7b. Multiple comparisons | `python 12_frozen_analysis.py` then `python 14_multiplicity.py` | CPU | `results_exp/analysis/multiplicity.csv` | <1 min |
 | 8. Paper | `cd report_a3 && latexmk -pdf main.tex` | LaTeX | `report_a3/main.pdf` | – |
 
 Steps 1–3 are already done: their outputs are committed, so steps 4–8 can be run directly after cloning.
@@ -38,6 +39,7 @@ Steps 1–3 are already done: their outputs are committed, so steps 4–8 can be
 | `10_tiebreak.py` | Validation-only tie-break among the tied ensembles |
 | `11_frozen_probe.py`, `12_frozen_analysis.py` | Frozen-encoder probe (generic vs NLI-pretrained DeBERTa-v3) and its bootstrap |
 | `13_subgroups.py` | Accuracy and W-F1 by subset (paired/single rows, length, overlap) |
+| `14_multiplicity.py` | Two-sided bootstrap p-values and Holm correction over the paper's 38 tests |
 | `a3_experiments_colab.ipynb` | Training driver for E1–E3, frozen probe, E2 collapse check |
 
 

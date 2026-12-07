@@ -37,8 +37,9 @@ result in `analysis/tiebreak.csv`. Dev: W-F1 0.939, SoftCons 1.0, HardCons 0.928
 | `final_errors.csv` | `09_a3_analysis.py` (every wrong row of the final system) | Tables 7–8 |
 | `subgroups_a3.csv` | `13_subgroups.py` | Table 4 |
 | `tiebreak.csv` | `10_tiebreak.py` | Section 5 |
+| `multiplicity.csv` | `14_multiplicity.py` (two-sided bootstrap p, Holm over the 38 tests of Table 3) | Table 3 daggers, Section 5 |
 | `../exp_summary.csv`, `../exp_ensembles.csv` | `08_exp_summary.py` (all systems; ensemble search on validation) | Table 2, Section 5 |
-| `frozen_probe_results.csv`, `frozen_probe_bootstrap.csv` | `12_frozen_analysis.py` | Table 5, ablation G |
+| `frozen_probe_results.csv`, `frozen_probe_bootstrap.csv` | `12_frozen_analysis.py` (one fit per encoder: intervals cover dev-pair sampling only) | Table 5, ablation G |
 
 ## Checkpoints
 
@@ -46,3 +47,9 @@ Model weights are not saved by default (`save_checkpoint=False`) and are not red
 (each is 0.7–1.7 GB). Every reported number is reproducible from the saved probabilities
 without a GPU; the weights themselves are reproduced by retraining (about 1.3 GPU-hours for all
 English runs). All starting checkpoints are public on the Hugging Face Hub.
+
+## p-values
+
+`p_WF1` / `p_Hard` in the bootstrap CSVs are ONE-sided: the share of resamples whose difference
+has the opposite sign to the observed one. The paper uses two-sided values (2 × one-sided,
+floored at 1/2000) with Holm's correction over all 38 tests, computed by `14_multiplicity.py`.
