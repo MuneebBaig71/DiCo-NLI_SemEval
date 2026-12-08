@@ -15,6 +15,7 @@ CS-878 Deep Learning, Track 1 (English). Group 1: Muhammad Muneeb Baig, Syed Kam
 
 - **Part A, live:** one E1 model (trained once, ~3.5 min on a T4, then loaded from Drive) scores any two typed phrases in both directions, with argmax and symmetric decoding only. The structural rules are not applied to typed pairs, which have no dataset `pair_id`.
 - **Part B, final system:** the E3+M1 ensemble on real dev pairs from the saved probabilities (no GPU), under argmax, symmetric and struct_full.
+- **Kaggle:** `demo_kaggle.ipynb` is the same demo for Kaggle (Settings: GPU T4 x2, Internet on). The model is saved under `/kaggle/working/DiCo_demo`; to reuse it in a later session, save a version and attach its output as input.
 - **Fallback:** the notebook saves everything it prints to `MyDrive/DiCo_demo/demo_fallback.txt`; Part B's output is also committed in `demo_fallback/part_b_final_system.txt`.
 
 ### Reproducing the paper
