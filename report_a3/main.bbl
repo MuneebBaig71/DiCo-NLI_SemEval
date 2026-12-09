@@ -6,35 +6,34 @@
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
 \bibitem[Apaolaza~Larraya et~al.(2026)Apaolaza~Larraya, Altuna, Soroa, and
-  Lopez-Gazpio]{apaolaza2026assessing}
-Jon~Felix Apaolaza~Larraya, Begoña Altuna, Aitor Soroa, and Inigo
+  Lopez-Gazpio]{apaolaza2026coherence}
+Jon~Felix Apaolaza~Larraya, Bego{\~n}a Altuna, Aitor Soroa, and Inigo
   Lopez-Gazpio.
-\newblock Assessing logical coherence of {LLM}s via fine-grained {NLI}.
+\newblock Assessing logical coherence of {LLMs} via fine-grained {NLI}.
 \newblock In \emph{Proceedings of the Fifteenth Language Resources and
   Evaluation Conference (LREC 2026)}, pages 5431--5444, Palma, Mallorca, Spain,
   2026. European Language Resources Association.
 \newblock \doi{10.63317/4prei82n6ev9}.
 
 \bibitem[Berg-Kirkpatrick et~al.(2012)Berg-Kirkpatrick, Burkett, and
-  Klein]{berg2012empirical}
+  Klein]{bergkirkpatrick2012significance}
 Taylor Berg-Kirkpatrick, David Burkett, and Dan Klein.
 \newblock An empirical investigation of statistical significance in {NLP}.
 \newblock In \emph{Proceedings of the 2012 Joint Conference on Empirical
   Methods in Natural Language Processing and Computational Natural Language
   Learning}, pages 995--1005, 2012.
 
-\bibitem[Berglund et~al.(2024)Berglund, Tong, Kaufmann, Balesni,
-  Cooper~Stickland, Korbak, and Evans]{berglund2024reversal}
-Lukas Berglund, Meg Tong, Maximilian Kaufmann, Mikita Balesni, Asa
-  Cooper~Stickland, Tomasz Korbak, and Owain Evans.
-\newblock The reversal curse: {LLM}s trained on ``{A} is {B}'' fail to learn
+\bibitem[Berglund et~al.(2024)Berglund, Tong, Kaufmann, Balesni, Stickland,
+  Korbak, and Evans]{berglund2024reversal}
+Lukas Berglund, Meg Tong, Maximilian Kaufmann, Mikita Balesni, Asa~Cooper
+  Stickland, Tomasz Korbak, and Owain Evans.
+\newblock The reversal curse: {LLMs} trained on ``{A} is {B}'' fail to learn
   ``{B} is {A}''.
 \newblock In \emph{The Twelfth International Conference on Learning
   Representations}, 2024.
 \newblock URL \url{https://openreview.net/forum?id=GPKTIktA0k}.
 
-\bibitem[Bowman et~al.(2015)Bowman, Angeli, Potts, and
-  Manning]{bowman2015large}
+\bibitem[Bowman et~al.(2015)Bowman, Angeli, Potts, and Manning]{bowman2015snli}
 Samuel~R. Bowman, Gabor Angeli, Christopher Potts, and Christopher~D. Manning.
 \newblock A large annotated corpus for learning natural language inference.
 \newblock In \emph{Proceedings of the 2015 Conference on Empirical Methods in
@@ -50,7 +49,7 @@ Jacob Devlin, Ming-Wei Chang, Kenton Lee, and Kristina Toutanova.
   Linguistics, 2019.
 \newblock \doi{10.18653/v1/N19-1423}.
 
-\bibitem[{DiCo-NLI Organizers}(2026)]{diconli2026}
+\bibitem[{DiCo-NLI Organizers}(2026)]{dico2026task}
 {DiCo-NLI Organizers}.
 \newblock {SemEval} 2027 task 2: Directional-consistent fine-grained natural
   language inference ({DiCo-NLI}).
@@ -66,7 +65,7 @@ Olga Golovneva, Zeyuan Allen-Zhu, Jason Weston, and Sainbayar Sukhbaatar.
 \newblock URL \url{https://arxiv.org/abs/2403.13799}.
 
 \bibitem[Gururangan et~al.(2018)Gururangan, Swayamdipta, Levy, Schwartz,
-  Bowman, and Smith]{gururangan2018annotation}
+  Bowman, and Smith]{gururangan2018artifacts}
 Suchin Gururangan, Swabha Swayamdipta, Omer Levy, Roy Schwartz, Samuel~R.
   Bowman, and Noah~A. Smith.
 \newblock Annotation artifacts in natural language inference data.
@@ -99,7 +98,7 @@ Myeongjun Jang, Deuk~Sin Kwon, and Thomas Lukasiewicz.
 \newblock URL \url{https://aclanthology.org/2022.coling-1.324/}.
 
 \bibitem[Lakshminarayanan et~al.(2017)Lakshminarayanan, Pritzel, and
-  Blundell]{lakshminarayanan2017simple}
+  Blundell]{lakshminarayanan2017ensembles}
 Balaji Lakshminarayanan, Alexander Pritzel, and Charles Blundell.
 \newblock Simple and scalable predictive uncertainty estimation using deep
   ensembles.
@@ -137,7 +136,7 @@ Yinhan Liu, Myle Ott, Naman Goyal, Jingfei Du, Mandar Joshi, Danqi Chen, Omer
 \newblock \emph{arXiv preprint arXiv:1907.11692}, 2019.
 
 \bibitem[Lopez-Gazpio et~al.(2017)Lopez-Gazpio, Maritxalar, Gonzalez-Agirre,
-  Rigau, Uria, and Agirre]{lopezgazpio2017interpretable}
+  Rigau, Uria, and Agirre]{lopezgazpio2017ists}
 I.~Lopez-Gazpio, M.~Maritxalar, A.~Gonzalez-Agirre, G.~Rigau, L.~Uria, and
   E.~Agirre.
 \newblock Interpretable semantic textual similarity: Finding and explaining
@@ -145,10 +144,10 @@ I.~Lopez-Gazpio, M.~Maritxalar, A.~Gonzalez-Agirre, G.~Rigau, L.~Uria, and
 \newblock \emph{Knowledge-Based Systems}, 119:\penalty0 186--199, 2017.
 \newblock \doi{10.1016/j.knosys.2016.12.013}.
 
-\bibitem[Lopez-Gazpio et~al.(2024)Lopez-Gazpio, Gaviria, García,
-  Sanjurjo-González, Sanz, Zarranz, Maritxalar, and
+\bibitem[Lopez-Gazpio et~al.(2024)Lopez-Gazpio, Gaviria, Garc{\'i}a,
+  Sanjurjo-Gonz{\'a}lez, Sanz, Zarranz, Maritxalar, and
   Agirre]{lopezgazpio2024phrasis}
-I.~Lopez-Gazpio, J.~Gaviria, P.~García, H.~Sanjurjo-González, B.~Sanz,
+I.~Lopez-Gazpio, J.~Gaviria, P.~Garc{\'i}a, H.~Sanjurjo-Gonz{\'a}lez, B.~Sanz,
   A.~Zarranz, M.~Maritxalar, and E.~Agirre.
 \newblock {PhrasIS}: Phrase inference and similarity benchmark.
 \newblock \emph{Logic Journal of the IGPL}, 32\penalty0 (6):\penalty0
@@ -171,7 +170,7 @@ Marius Mosbach, Maksym Andriushchenko, and Dietrich Klakow.
 \newblock In \emph{International Conference on Learning Representations}, 2021.
 
 \bibitem[Nie et~al.(2020)Nie, Williams, Dinan, Bansal, Weston, and
-  Kiela]{nie2020adversarial}
+  Kiela]{nie2020anli}
 Yixin Nie, Adina Williams, Emily Dinan, Mohit Bansal, Jason Weston, and Douwe
   Kiela.
 \newblock Adversarial {NLI}: A new benchmark for natural language
@@ -179,7 +178,7 @@ Yixin Nie, Adina Williams, Emily Dinan, Mohit Bansal, Jason Weston, and Douwe
 \newblock In \emph{Proceedings of the 58th Annual Meeting of the Association
   for Computational Linguistics}, pages 4885--4901, 2020.
 
-\bibitem[Phang et~al.(2018)Phang, F{\'e}vry, and Bowman]{phang2018sentence}
+\bibitem[Phang et~al.(2018)Phang, F{\'e}vry, and Bowman]{phang2018stilts}
 Jason Phang, Thibault F{\'e}vry, and Samuel~R. Bowman.
 \newblock Sentence encoders on {STILTs}: Supplementary training on intermediate
   labeled-data tasks.
@@ -198,16 +197,16 @@ Yada Pruksachatkun, Jason Phang, Haokun Liu, Phu~Mon Htut, Xiaoyi Zhang,
   Mittal]{thorne2018fever}
 James Thorne, Andreas Vlachos, Christos Christodoulopoulos, and Arpit Mittal.
 \newblock {FEVER}: a large-scale dataset for fact extraction and
-  {VER}ification.
-\newblock In \emph{Proceedings of the 2018 Conference of the North {A}merican
+  {VERification}.
+\newblock In \emph{Proceedings of the 2018 Conference of the North American
   Chapter of the Association for Computational Linguistics: Human Language
   Technologies}, pages 809--819, 2018.
 
-\bibitem[Williams et~al.(2018)Williams, Nangia, and Bowman]{williams2018broad}
+\bibitem[Williams et~al.(2018)Williams, Nangia, and Bowman]{williams2018mnli}
 Adina Williams, Nikita Nangia, and Samuel~R. Bowman.
 \newblock A broad-coverage challenge corpus for sentence understanding through
   inference.
-\newblock In \emph{Proceedings of the 2018 Conference of the North {A}merican
+\newblock In \emph{Proceedings of the 2018 Conference of the North American
   Chapter of the Association for Computational Linguistics: Human Language
   Technologies}, pages 1112--1122, 2018.
 
